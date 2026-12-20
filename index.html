@@ -104,7 +104,9 @@ async function scan(){
  }catch(e){$('results').innerHTML='<div class="empty">'+e.message+'<br>حاول مجدداً بعد قليل.</div>';$('status').textContent='● تعذر الفحص'}
  finally{btn.disabled=false}
 }
-window.scanApp=scan;\n$('scan').addEventListener('click',scan);\nwindow.addEventListener('error',e=>{$('status').textContent='● خطأ برمجي: '+(e.message||'تعذر تشغيل الفحص')});
+window.scanApp=scan;
+$('scan').addEventListener('click',scan);
+window.addEventListener('error',e=>{$('status').textContent='● خطأ برمجي: '+(e.message||'تعذر تشغيل الفحص')});
 loadTradeAmount();
 renderJournal();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
