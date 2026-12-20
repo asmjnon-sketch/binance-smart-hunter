@@ -74,6 +74,20 @@ public final class BinanceBridge {
     }
 
     @JavascriptInterface
+    public String getRemainingBudget() {
+        try {
+            String spent = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("spent", "0");
+            BigDecimal remaining = MAX_ORDER.subtract(new BigDecimal(spent));
+            return remaining.signum() > 0 ? remaining.stripTrailingZeros().toPlainString() : "0";
+        } catch (Exception e) { return "0"; }
+    }
+
+    @JavascriptInterface
+    public boolean resetRiskBudget() {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("spent", "0").commit();
+    }
+
+    @JavascriptInterface
     public void testConnection(String callbackId) {
         executor.execute(() -> {
             try {
