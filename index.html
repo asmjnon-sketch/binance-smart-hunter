@@ -192,7 +192,11 @@ function testBinanceConnection(){
  if(!window.NativeBinance||!window.NativeBinance.hasCredentials()){alert('احفظ مفاتيح Binance أولاً.');return}
  const id=binanceId();window.binancePending[id]=true;$('binanceState').textContent='جارٍ اختبار الاتصال…';window.NativeBinance.testConnection(id);
 }
-function resetBinanceBudget(){\n if(!window.NativeBinance)return;\n if(confirm('لا تضغط موافق إلا بعد التأكد من إغلاق الصفقة السابقة وإلغاء أوامرها المفتوحة من Binance. هل تريد إعادة ضبط حد 10 USDT؟')){const ok=window.NativeBinance.resetRiskBudget();$('budgetLeft').textContent=window.NativeBinance.getRemainingBudget()+' USDT';alert(ok?'تمت إعادة ضبط الميزانية.':'تعذر إعادة الضبط.');}\n}\nfunction removeBinanceKeys(){
+function resetBinanceBudget(){
+ if(!window.NativeBinance)return;
+ if(confirm('لا تضغط موافق إلا بعد التأكد من إغلاق الصفقة السابقة وإلغاء أوامرها المفتوحة من Binance. هل تريد إعادة ضبط حد 10 USDT؟')){const ok=window.NativeBinance.resetRiskBudget();$('budgetLeft').textContent=window.NativeBinance.getRemainingBudget()+' USDT';alert(ok?'تمت إعادة ضبط الميزانية.':'تعذر إعادة الضبط.');}
+}
+function removeBinanceKeys(){
  if(!window.NativeBinance)return;
  if(confirm('هل تريد حذف مفاتيح Binance المحفوظة من هذا الهاتف؟')){window.NativeBinance.clearCredentials();$('binanceState').textContent='تم فصل الحساب';alert('حُذفت المفاتيح المحفوظة من الهاتف.');}
 }
