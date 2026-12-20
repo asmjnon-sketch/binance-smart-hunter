@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        webView.addJavascriptInterface(new BinanceBridge(this, webView), "NativeBinance");
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }
