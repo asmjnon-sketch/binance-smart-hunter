@@ -158,7 +158,7 @@ async function scan(){
  const btn=$('scan');btn.disabled=true;$('status').textContent='● جارٍ تحليل جميع الفريمات؛ تحليل '+frameLabel(focusFrame())+' بعمق أكبر…';$('results').innerHTML='<div class="empty">يتم تحليل جميع الفريمات الرئيسية، مع تعميق تحليل الفريم المختار…</div>';
  try{
   const tickers=await get('/ticker/24hr'),count=Number($('count').value);
-  const liquid=tickers.filter(t=>t.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)&&Number(t.quoteVolume)>500000).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,count);
+  const liquid=tickers.map(t=>({...t,volatility24:(Number(t.highPrice)-Number(t.lowPrice))/Math.max(Number(t.lastPrice),1e-12)*100})).filter(t=>t.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)&&Number(t.quoteVolume)>5000000&&t.volatility24>=2.5&&t.volatility24<=35).sort((a,b)=>(b.volatility24*Math.log10(Number(b.quoteVolume)+1))-(a.volatility24*Math.log10(Number(a.quoteVolume)+1))).slice(0,count);
   let out=[],done=0;
   for(let i=0;i<liquid.length;i+=5){
    const batch=liquid.slice(i,i+5);
@@ -168,11 +168,11 @@ async function scan(){
    }));
    out.push(...results.filter(x=>x.frames.length));done+=batch.length;$('status').textContent='● تم تحليل '+Math.min(done,liquid.length)+' / '+liquid.length;
   }
-  out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء محتمل').length;x.exitCount=x.frames.filter(f=>f.signal==='بيع / خروج').length;x.rank=x.frames.reduce((s,f)=>s+f.score+(f.interval===focusFrame()?5:0),0)});
+  out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء مؤكد فنياً').length;x.exitCount=x.frames.filter(f=>f.signal==='بيع / خروج').length;x.rank=x.frames.reduce((s,f)=>s+f.score+(f.interval===focusFrame()?5:0),0)+(Math.abs(x.change)>=2?1:0)});
   out.sort((a,b)=>b.buyCount-a.buyCount||b.rank-a.rank);
   await updateJournal(out);
   $('scanned').textContent=out.length;$('signals').textContent=out.filter(x=>x.buyCount>0).length;$('updated').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
-  $('results').innerHTML=out.map(x=>'<article class="item"><div><div class="coin">'+x.symbol+'</div><div class="price">'+fmt(x.price)+' USDT <span class="'+(x.change>=0?'buy':'sell')+'">'+(x.change>=0?'+':'')+x.change.toFixed(2)+'%</span></div><div class="tags"><span class="tag">حجم 24 ساعة: '+fmt(x.volume)+' USDT</span><span class="tag '+(x.buyCount?'buy':x.exitCount?'sell':'wait')+'">شراء: '+x.buyCount+'/3 · خروج: '+x.exitCount+'/3</span></div><div class="frame-grid">'+x.frames.map(f=>frameHTML(f,frameLabel(f.interval)+(f.interval===focusFrame()?' · التحليل الأساسي':''))).join('')+'</div></div></article>').join('')||'<div class="empty">لم تصل نتائج قابلة للعرض.</div>';
+  $('results').innerHTML=out.map(x=>'<article class="item"><div><div class="coin">'+x.symbol+'</div><div class="price">'+fmt(x.price)+' USDT <span class="'+(x.change>=0?'buy':'sell')+'">'+(x.change>=0?'+':'')+x.change.toFixed(2)+'%</span></div><div class="tags"><span class="tag">حجم 24 ساعة: '+fmt(x.volume)+' USDT</span><span class="tag '+(x.buyCount?'buy':x.exitCount?'sell':'wait')+'">شراء مؤكد: '+x.buyCount+' · خروج: '+x.exitCount</span></div><div class="frame-grid">'+x.frames.map(f=>frameHTML(f,frameLabel(f.interval)+(f.interval===focusFrame()?' · التحليل الأساسي':''))).join('')+'</div></div></article>').join('')||'<div class="empty">لم نجد عملات متقلبة تحقق شروط السيولة؛ جرّب لاحقاً أو وسّع عدد العملات.</div>';
   $('status').textContent='● اكتمل فحص '+frames.length+' فريماً لكل عملة؛ '+frameLabel(focusFrame())+' هو الفريم الأساسي';
  }catch(e){$('results').innerHTML='<div class="empty">'+e.message+'<br>حاول مجدداً بعد قليل.</div>';$('status').textContent='● تعذر الفحص'}
  finally{btn.disabled=false}
