@@ -79,7 +79,8 @@ public final class BinanceBridge {
             try {
                 JSONObject account = signedRequest("GET", "/api/v3/account", new ArrayList<>());
                 boolean canTrade = account.optBoolean("canTrade", false);
-                emit(callbackId, true, canTrade ? "تم الاتصال؛ صلاحية التداول متاحة." : "تم الاتصال، لكن Binance لا يتيح التداول لهذا المفتاح.", account);
+                JSONObject status = new JSONObject(); status.put("canTrade", canTrade);
+                emit(callbackId, true, canTrade ? "تم الاتصال؛ صلاحية التداول متاحة." : "تم الاتصال، لكن Binance لا يتيح التداول لهذا المفتاح.", status);
             } catch (Exception e) {
                 emit(callbackId, false, safeMessage(e), null);
             }
