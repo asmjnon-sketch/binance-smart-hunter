@@ -62,8 +62,8 @@ function focusFrame(){return $('focusInterval').value}
 function frameLabel(key){return frames.find(f=>f.key===key)?.label||key}
 const AMOUNT_KEY='smartHunterTradeAmountV1';
 function tradeAmount(){const v=Number($('tradeAmount').value);return Number.isFinite(v)&&v>=5&&v<=10?v:10}
-function loadTradeAmount(){const v=Number(storageGet(AMOUNT_KEY));$('tradeAmount').value=Number.isFinite(v)&&v>=5&&v<=100000?v:10}
-$('tradeAmount').addEventListener('change',()=>{const v=Number($('tradeAmount').value);if(!Number.isFinite(v)||v<5||v>100000){alert('أدخل مبلغاً بين 5 و10 USDT');$('tradeAmount').value=tradeAmount();return}storageSet(AMOUNT_KEY,String(v));});
+function loadTradeAmount(){const v=Number(storageGet(AMOUNT_KEY));$('tradeAmount').value=Number.isFinite(v)&&v>=5&&v<=10?v:10}
+$('tradeAmount').addEventListener('change',()=>{const v=Number($('tradeAmount').value);if(!Number.isFinite(v)||v<5||v>10){alert('أدخل مبلغاً بين 5 و10 USDT');$('tradeAmount').value=tradeAmount();return}storageSet(AMOUNT_KEY,String(v));});
 const JOURNAL_KEY='smartHunterTradeJournalV1';
 function loadJournal(){try{return JSON.parse(storageGet(JOURNAL_KEY,'[]'))}catch(e){return []}}
 function saveJournal(items){try{storageSet(JOURNAL_KEY,JSON.stringify(items.slice(-500)))}catch(e){console.warn('تعذر حفظ سجل الصفقات',e)}}
@@ -141,10 +141,10 @@ async function analyze(symbol,interval){
  const entryLow=Math.max(0,entry-.10*atr),entryHigh=entry+.05*atr;
  return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),bullishReject,bullishEngulf,breakout,breakoutLevel,breakoutVolume,breakoutAge,earlyEntry,pullbackEntry,riskOK,targetRoom};
 }
-function frameHTML(x,label){
+function frameHTML(x,label,symbol){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
  const confirmation=x.bullishReject||x.bullishEngulf?'تأكيد شمعة إيجابية':'ننتظر تأكيد شمعة إيجابية';
- const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div>':'<div class="empty">لا توجد خطة صالحة الآن — إما أن التأكيدات ناقصة أو أن الوقف/الأهداف غير واقعية.</div>';
+ const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div><button type="button" onclick="prepareBuy(\''+symbol+'\','+x.tp1+','+x.stop+')">شراء Spot مع هدف ووقف OCO</button>':'<div class="empty">لا توجد خطة صالحة الآن — إما أن التأكيدات ناقصة أو أن الوقف/الأهداف غير واقعية.</div>';
  return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>التأكيد: '+confirmation+'</b><br>'+(x.earlyEntry?(x.pullbackEntry?'فرصة إعادة اختبار بعد اختراق حديث':'اختراق مبكر مؤكد بالحجم'):'لا يوجد اختراق مبكر مؤكد')+'<br>ATR(14): '+fmt(x.atr)+' USDT ('+x.atrPct.toFixed(2)+'%)</div></section>';
 }
 async function scan(){
@@ -166,11 +166,47 @@ async function scan(){
   await updateJournal(out);
   $('scanned').textContent=out.length;$('signals').textContent=out.filter(x=>x.buyCount>0).length;$('updated').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
   $('signals').textContent=opportunities.length;
-  $('results').innerHTML=opportunities.map((x,i)=>{const f=x.focus;return '<article class="item"><div><div class="coin">'+(i+1)+'. '+x.symbol+'</div><div class="price">'+fmt(x.price)+' USDT <span class="'+(x.change>=0?'buy':'sell')+'">'+(x.change>=0?'+':'')+x.change.toFixed(2)+'%</span></div><div class="tags"><span class="tag buy">توافق '+x.confirmations+' فريمات أعلى</span><span class="tag">تقييم '+f.score+'/7</span><span class="tag">حجم 24 ساعة: '+fmt(x.volume)+' USDT</span></div>'+frameHTML(f,frameLabel(f.interval)+' · فرصة مختارة')+'</div></article>'}).join('')||'<div class="empty">لم تظهر حالياً فرصة شراء مكتملة الشروط على فريم '+frameLabel(focusFrame())+' مع تأكيد فريم أعلى. لا نعرض فرصاً ضعيفة لمجرد ملء القائمة؛ أعد الفحص لاحقاً.</div>';
+  $('results').innerHTML=opportunities.map((x,i)=>{const f=x.focus;return '<article class="item"><div><div class="coin">'+(i+1)+'. '+x.symbol+'</div><div class="price">'+fmt(x.price)+' USDT <span class="'+(x.change>=0?'buy':'sell')+'">'+(x.change>=0?'+':'')+x.change.toFixed(2)+'%</span></div><div class="tags"><span class="tag buy">توافق '+x.confirmations+' فريمات أعلى</span><span class="tag">تقييم '+f.score+'/7</span><span class="tag">حجم 24 ساعة: '+fmt(x.volume)+' USDT</span></div>'+frameHTML(f,frameLabel(f.interval)+' · فرصة مختارة',x.symbol)+'</div></article>'}).join('')||'<div class="empty">لم تظهر حالياً فرصة شراء مكتملة الشروط على فريم '+frameLabel(focusFrame())+' مع تأكيد فريم أعلى. لا نعرض فرصاً ضعيفة لمجرد ملء القائمة؛ أعد الفحص لاحقاً.</div>';
   $('status').textContent='● اكتمل التحليل الداخلي لجميع الفريمات؛ عُرضت أفضل '+opportunities.length+' فرص فقط';
  }catch(e){$('results').innerHTML='<div class="empty">'+e.message+'<br>حاول مجدداً بعد قليل.</div>';$('status').textContent='● تعذر الفحص'}
  finally{btn.disabled=false}
 }
+let binanceCallbackCounter=0;
+window.binancePending={};
+window.onBinanceResult=function(id,ok,message,data){
+ const state=$('binanceState');if(state)state.textContent=ok?'تم الاتصال / الرد من Binance':'تعذر الاتصال / التنفيذ';
+ if(window.binancePending&&window.binancePending[id])delete window.binancePending[id];
+ alert(message+(data&&data.buyExecuted?'\\nتحقق من أوامر OCO المفتوحة في Binance.':''));
+};
+function binanceId(){return 'bh'+(++binanceCallbackCounter)+'_'+Date.now()}
+function saveBinanceKeys(){
+ if(!window.NativeBinance){alert('ميزة الربط متاحة في تطبيق Android فقط.');return}
+ const key=$('binanceApiKey').value.trim(),secret=$('binanceSecret').value.trim();
+ if(!key||!secret){alert('أدخل المفتاحين أولاً.');return}
+ const ok=window.NativeBinance.saveCredentials(key,secret);
+ $('binanceApiKey').value='';$('binanceSecret').value='';
+ $('binanceState').textContent=ok?'المفاتيح محفوظة مشفرة على الهاتف':'فشل حفظ المفاتيح';
+ alert(ok?'حُفظت المفاتيح على الهاتف. اختبر الاتصال الآن.':'تعذر حفظ المفاتيح.');
+}
+function testBinanceConnection(){
+ if(!window.NativeBinance||!window.NativeBinance.hasCredentials()){alert('احفظ مفاتيح Binance أولاً.');return}
+ const id=binanceId();window.binancePending[id]=true;$('binanceState').textContent='جارٍ اختبار الاتصال…';window.NativeBinance.testConnection(id);
+}
+function removeBinanceKeys(){
+ if(!window.NativeBinance)return;
+ if(confirm('هل تريد حذف مفاتيح Binance المحفوظة من هذا الهاتف؟')){window.NativeBinance.clearCredentials();$('binanceState').textContent='تم فصل الحساب';alert('حُذفت المفاتيح المحفوظة من الهاتف.');}
+}
+function prepareBuy(symbol,target,stop){
+ if(!window.NativeBinance||!window.NativeBinance.hasCredentials()){alert('اربط حساب Binance أولاً من قسم الربط.');return}
+ const amount=tradeAmount();
+ if(amount<5||amount>10){alert('الحد المسموح من 5 إلى 10 USDT.');return}
+ const msg='تأكيد شراء Spot حقيقي؟\\nالعملة: '+symbol+'\\nالحد الأقصى للشراء: '+amount+' USDT\\nهدف البيع: '+fmt(target)+'\\nوقف الخسارة: '+fmt(stop)+'\\nسيحاول التطبيق وضع أمر OCO بعد تأكيد الشراء. قد يفشل أمر الحماية بسبب تغير السعر أو قواعد الزوج.';
+ if(!confirm(msg))return;
+ const id=binanceId();window.binancePending[id]=true;$('binanceState').textContent='جارٍ إرسال الأمر…';
+ window.NativeBinance.placeProtectedBuy(symbol,String(amount),String(target),String(stop),id);
+}
+window.saveBinanceKeys=saveBinanceKeys;window.testBinanceConnection=testBinanceConnection;window.removeBinanceKeys=removeBinanceKeys;window.prepareBuy=prepareBuy;
+if(window.NativeBinance&&window.NativeBinance.hasCredentials())$('binanceState').textContent='المفاتيح محفوظة على الهاتف';
 window.scanApp=scan;
 window.addEventListener('error',e=>{$('status').textContent='● خطأ برمجي: '+(e.message||'تعذر تشغيل الفحص')});
 try{loadTradeAmount();renderJournal()}catch(e){console.error('Startup initialization failed',e);$('status').textContent='● خطأ تهيئة: '+(e.message||e)}
