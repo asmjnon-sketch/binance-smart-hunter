@@ -70,7 +70,7 @@ public final class BinanceBridge {
 
     @JavascriptInterface
     public boolean clearCredentials() {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("key").remove("secret").commit();
     }
 
     @JavascriptInterface
