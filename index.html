@@ -101,15 +101,13 @@ async function analyze(symbol,interval){
  if(momentum>0) score++;
  if(strength>75) score--;
  if(momentum< -1) score--;
- // New confirmations are additive, not mandatory gates, so the original engine's useful signals survive.
+ // Confirmation factors support the base score; volume is checked explicitly.
+ const volumeOK=vr>=1.0;
  const fibConfirmed=fibNear&&candleConfirmed&&volumeOK;
  if(fibNear) score++;
  if(candleConfirmed&&volumeOK) score++;
  const trendOK=e9.at(-1)>e21.at(-1)&&last>e9.at(-1);
  const momentumOK=momentum>0&&strength>=50&&strength<=75;
- const buy=score>=4&&volatilityOK&&(trendOK||momentumOK);
- const exit=last<e21.at(-1)&&momentum< -1&&strength<45;
- const signal=buy?'شراء محتمل':exit?'خروج / ضعف':'انتظار التأكيد';
  const entry=last;
  // Use a recent local invalidation level, not the lowest low of a broad 60-candle window.
  const localLow=Math.min(...closed.slice(-12).map(k=>+k[3]));
@@ -123,9 +121,9 @@ async function analyze(symbol,interval){
  const tp3=Math.min(entry+2.2*risk,swingHigh+.618*range);
  const targetRoom=tp1>=entry+.75*risk&&tp2>tp1+.15*risk&&tp3>tp2+.15*risk;
  const tradeGeometryOK=riskOK&&targetRoom;
- const buy=volatilityOK&&trendOK&&momentumOK&&fibConfirmed&&tradeGeometryOK;
+ const buy=score>=4&&volatilityOK&&(trendOK||momentumOK)&&tradeGeometryOK;
  const exit=last<e21.at(-1)&&hist<0&&strength<45;
- const signal=buy?'شراء مؤكد فنياً':exit?'خروج / ضعف':'انتظار التأكيد';
+ const signal=buy?'شراء محتمل':exit?'خروج / ضعف':'انتظار التأكيد';
  const entryLow=Math.max(0,entry-.12*atr),entryHigh=entry+.05*atr;
  return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf,riskOK,targetRoom};
 }
@@ -133,7 +131,7 @@ function frameHTML(x,label){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
  const confirmation=x.fibConfirmed?'ارتداد/ابتلاع + حجم تداول مؤكد':x.fibNear?'السعر داخل نطاق تصحيح فيبوناتشي، ننتظر الشمعة والحجم':'لا يوجد ارتداد مؤكد عند 0.382–0.618';
  const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div>':'<div class="empty">لا توجد خطة صالحة الآن — إما أن التأكيدات ناقصة أو أن الوقف/الأهداف غير واقعية.</div>';
- return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/4</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>فيبوناتشي: '+confirmation+'</b><br>0.382: '+fmt(x.fib.r382)+' · 0.5: '+fmt(x.fib.r500)+' · 0.618: '+fmt(x.fib.r618)+'</div></section>';
+ return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>فيبوناتشي: '+confirmation+'</b><br>0.382: '+fmt(x.fib.r382)+' · 0.5: '+fmt(x.fib.r500)+' · 0.618: '+fmt(x.fib.r618)+'</div></section>';
 }
 async function scan(){
  const btn=$('scan');btn.disabled=true;$('status').textContent='● جارٍ تحليل جميع الفريمات؛ تحليل '+frameLabel(focusFrame())+' بعمق أكبر…';$('results').innerHTML='<div class="empty">يتم تحليل جميع الفريمات الرئيسية، مع تعميق تحليل الفريم المختار…</div>';
