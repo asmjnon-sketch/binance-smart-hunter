@@ -109,6 +109,8 @@ public final class BinanceBridge {
                 JSONObject buy = signedRequest("POST", "/api/v3/order", buyParams);
                 BigDecimal executed = new BigDecimal(buy.optString("executedQty", "0"));
                 if (executed.signum() <= 0) throw new Exception("لم يؤكد Binance تنفيذ كمية شراء؛ تحقق من سجل الأوامر قبل أي محاولة أخرى.");
+                result.put("buy", buy);
+                result.put("buyExecuted", true);
                 BigDecimal fresh = publicPrice(symbol);
                 if (target.compareTo(fresh) <= 0 || stop.compareTo(fresh) >= 0) {
                     result.put("buy", buy);
@@ -117,7 +119,6 @@ public final class BinanceBridge {
                     return;
                 }
                 JSONObject info = publicExchangeInfo(symbol);
-                JSONObject filters = info.getJSONArray("filters").length() > 0 ? info : info;
                 BigDecimal step = filterValue(info, "LOT_SIZE", "stepSize");
                 BigDecimal tick = filterValue(info, "PRICE_FILTER", "tickSize");
                 BigDecimal qty = roundDown(executed, step);
@@ -142,7 +143,8 @@ public final class BinanceBridge {
                 result.put("quantityProtected", qty.toPlainString());
                 emit(callbackId, true, "تم الشراء وإرسال أمر OCO للهدف ووقف الخسارة. تحقق من ظهور الأمرين المفتوحين في Binance.", result);
             } catch (Exception e) {
-                emit(callbackId, false, safeMessage(e), result.length() == 0 ? null : result);
+                String message = result.optBoolean("buyExecuted") ? "تم تنفيذ الشراء لكن لم يكتمل إعداد الحماية؛ راجع Binance فوراً. التفاصيل: " + safeMessage(e) : safeMessage(e);
+                emit(callbackId, false, message, result.length() == 0 ? null : result);
             }
         });
     }
@@ -203,7 +205,7 @@ public final class BinanceBridge {
     private static void add(List<String> p, String k, String v) throws Exception {
         p.add(URLEncoder.encode(k, "UTF-8") + "=" + URLEncoder.encode(v, "UTF-8"));
     }
-    private static String join(List<String> p) { return String.join("&", p); }
+    private static String join(List<String> p) { StringBuilder b = new StringBuilder(); for (String s : p) { if (b.length() > 0) b.append("&"); b.append(s); } return b.toString(); }
     private static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
     private static String hmac(String data, String secret) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
