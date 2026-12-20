@@ -25,12 +25,12 @@ main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justi
 </style></head>
 <body><main>
 <header class="top"><div><div class="brand">◈ Binance Smart Hunter</div><div class="sub">ماسح السوق الفوري • نسخة تجريبية</div></div><div class="status" id="status">● جاهز للفحص</div></header>
-<section class="hero"><h1>اصطد الفرص… ولا تطارد الشموع</h1><p>يفحص جميع الفريمات الرئيسية لكل عملة، ويحلل الفريم الذي تختاره بعمق أكبر ليكون الأساس في تحديد الدخول والخروج ووقف الخسارة والأهداف. يعرض منطقة دخول ووقف خسارة وثلاثة أهداف خروج لكل إطار؛ لا يدخل تلقائياً. الإشارات احتمالية وليست ضماناً للربح.</p></section>
+<section class="hero"><h1>اصطد الفرص… ولا تطارد الشموع</h1><p>يفحص جميع الفريمات الرئيسية لكل عملة، ويستخدم ATR(14) لقياس التذبذب وحساب مستويات الدخول ووقف الخسارة والأهداف. لا يدخل تلقائياً. الإشارات احتمالية وليست ضماناً للربح.</p></section>
 <div class="controls"><label class="muted" for="focusInterval" style="align-self:center">الفريم الأساسي للتحليل المعمّق</label><select id="focusInterval" aria-label="الفريم الأساسي للتحليل المعمق"><option value="1m">دقيقة</option><option value="3m">3 دقائق</option><option value="5m">5 دقائق</option><option value="15m" selected>15 دقيقة</option><option value="30m">30 دقيقة</option><option value="1h">ساعة</option><option value="2h">ساعتان</option><option value="4h">4 ساعات</option><option value="6h">6 ساعات</option><option value="8h">8 ساعات</option><option value="12h">12 ساعة</option><option value="1d">يوم</option><option value="3d">3 أيام</option><option value="1w">أسبوع</option><option value="1M">شهر</option></select><select id="count" aria-label="عدد العملات"><option value="25">25 عملة</option><option value="50">50 عملة</option><option value="75">75 عملة</option><option value="100" selected>100 عملة</option></select><label class="muted" for="tradeAmount" style="align-self:center">قيمة الصفقة (USDT)</label><input id="tradeAmount" type="number" min="5" max="100000" step="1" value="10" inputmode="decimal" aria-label="قيمة الصفقة بالدولار" style="width:118px"><button id="scan" type="button" onclick="window.scanApp && window.scanApp()">ابدأ الفحص الآن</button></div>
 <section class="stats"><div class="stat"><span class="muted">تم فحصها</span><b id="scanned">—</b></div><div class="stat"><span class="muted">إشارات شراء محتملة</span><b id="signals" class="buy">—</b></div><div class="stat"><span class="muted">آخر تحديث</span><b id="updated" style="font-size:14px">—</b></div></section>
 <section class="stats journal-stats"><div class="stat"><span class="muted">صفقات محسومة</span><b id="resolved">0</b></div><div class="stat"><span class="muted">ناجحة</span><b id="wins" class="buy">0</b></div><div class="stat"><span class="muted">خاسرة</span><b id="losses" class="sell">0</b></div><div class="stat"><span class="muted">نسبة النجاح</span><b id="winrate">—</b></div><div class="stat"><span class="muted">مفتوحة</span><b id="openTrades">0</b></div></section><div class="section"><h2>نتائج الصفقات الناجحة والخاسرة</h2><span class="muted">النجاح يُحسب عند بلوغ الهدف الأول؛ المتابعة تتم بعد كل فحص</span></div><div id="journal" class="list"><div class="empty">ستظهر الصفقات هنا بعد رصد إشارات الشراء.</div></div><div class="section"><h2>أفضل الفرص حسب التقييم</h2><span class="muted" id="market">Binance Spot</span></div><div id="results" class="list"><div class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق الحية.</div></div>
 <div class="note"><b>تنبيه أمان مهم:</b> هذه النسخة تقرأ بيانات السوق العامة فقط ولا تتصل بحسابك ولا تنفذ أي أمر شراء أو بيع. قيمة الصفقة المحفوظة تحدد حجم الصفقة المقترح فقط؛ التنفيذ الحقيقي غير مفعّل في هذه النسخة. لا تضع مفاتيح API هنا. جرّب الإشارات على الورق أولاً، وتحقق من الرسوم والسيولة ووقف الخسارة قبل أي قرار.</div>
-<div class="foot">بيانات عامة من Binance • لا توجد وعود بأرباح • الإصدار 0.3</div>
+<div class="foot">بيانات عامة من Binance • ATR(14) • لا توجد وعود بأرباح • الإصدار 0.4</div>
 </main>
 <script>
 /* Safe fallback: remains available if the advanced scanner script fails to parse or initialize. */
@@ -77,18 +77,11 @@ async function analyze(symbol,interval){
  const atr=getATR(closed,14),atrPct=atr/last*100;
  const vols=closed.map(x=>+x[5]),vavg=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/20,vr=vols.at(-1)/Math.max(vavg,1e-12);
  const up=e9.at(-1)>e21.at(-1)&&e21.at(-1)>e50.at(-1),above=last>e21.at(-1);
- // Define a recent impulse leg from a confirmed low to a later high; avoid arbitrary whole-window retracements.
- const swing=closed.slice(-60);let lowIndex=0;
- for(let i=1;i<swing.length;i++)if(+swing[i][3]<+swing[lowIndex][3])lowIndex=i;
- let highIndex=lowIndex+1;
- for(let i=lowIndex+1;i<swing.length;i++)if(+swing[i][2]>+swing[highIndex][2])highIndex=i;
- const swingLow=+swing[lowIndex][3],swingHigh=+swing[highIndex][2],range=swingHigh-swingLow;
- const fib={high:swingHigh,low:swingLow,r382:swingHigh-range*.382,r500:swingHigh-range*.5,r618:swingHigh-range*.618,r786:swingHigh-range*.786};
- const fibLevels=[['0.382',fib.r382],['0.5',fib.r500],['0.618',fib.r618]];
- const nearestFib=fibLevels.reduce((best,x)=>Math.abs(x[1]-last)<Math.abs(best[1]-last)?x:best,fibLevels[0]);
- const fibNear=range>0&&highIndex>lowIndex&&last<=fib.r382+atr*.25&&last>=fib.r618-atr*.25&&Math.abs(nearestFib[1]-last)<=Math.max(atr*.65,last*.002);
+ // ATR(14) measures volatility and determines the nearby trade levels.
+ const swing=closed.slice(-20);
+ const swingLow=Math.min(...swing.map(k=>+k[3]));
  const o=+cur[1],h=+cur[2],l=+cur[3],cl=+cur[4],po=+prev[1],pc=+prev[4],body=Math.abs(cl-o),lower=Math.min(o,cl)-l;
- const bullishReject=cl>o&&lower>=Math.max(body*1.25,atr*.15)&&cl>fib.r618;
+ const bullishReject=cl>o&&lower>=Math.max(body*1.25,atr*.15);
  const bullishEngulf=cl>o&&pc<po&&o<=pc&&cl>=po;
  const candleConfirmed=bullishReject||bullishEngulf;
  const volatilityOK=atrPct>=.15&&atrPct<=6;
@@ -101,37 +94,33 @@ async function analyze(symbol,interval){
  if(momentum>0) score++;
  if(strength>75) score--;
  if(momentum< -1) score--;
- // Confirmation factors support the base score; volume is checked explicitly.
+ // Confirmation uses candle structure and volume.
  const volumeOK=vr>=1.0;
- const fibConfirmed=fibNear&&candleConfirmed&&volumeOK;
- if(fibNear) score++;
  if(candleConfirmed&&volumeOK) score++;
  const trendOK=e9.at(-1)>e21.at(-1)&&last>e9.at(-1);
  const momentumOK=momentum>0&&strength>=50&&strength<=75;
  const entry=last;
  // Use a recent local invalidation level, not the lowest low of a broad 60-candle window.
- const localLow=Math.min(...closed.slice(-12).map(k=>+k[3]));
- const stop=localLow-.12*atr;
+ const stop=entry-.65*atr;
  const risk=entry-stop;
- const riskOK=Number.isFinite(risk)&&risk>=.35*atr&&risk<=1.8*atr;
- // Targets are capped by the recent impulse high and modest Fibonacci extensions.
- const resistance=swingHigh;
- const tp1=Math.min(entry+1.0*risk,resistance-.10*atr);
- const tp2=Math.min(entry+1.6*risk,swingHigh+.272*range);
- const tp3=Math.min(entry+2.2*risk,swingHigh+.618*range);
- const targetRoom=tp1>=entry+.75*risk&&tp2>tp1+.15*risk&&tp3>tp2+.15*risk;
+ const riskOK=Number.isFinite(risk)&&risk>0&&risk<=1.8*atr;
+ // Nearby take-profit levels use ATR(14) multiples.
+ const tp1=entry+.90*atr;
+ const tp2=entry+1.25*atr;
+ const tp3=entry+1.60*atr;
+ const targetRoom=tp1>entry&&tp2>tp1&&tp3>tp2;
  const tradeGeometryOK=riskOK&&targetRoom;
  const buy=score>=4&&volatilityOK&&(trendOK||momentumOK)&&tradeGeometryOK;
  const exit=last<e21.at(-1)&&hist<0&&strength<45;
  const signal=buy?'شراء محتمل':exit?'خروج / ضعف':'انتظار التأكيد';
  const entryLow=Math.max(0,entry-.12*atr),entryHigh=entry+.05*atr;
- return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf,riskOK,targetRoom};
+ return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),bullishReject,bullishEngulf,riskOK,targetRoom};
 }
 function frameHTML(x,label){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
- const confirmation=x.fibConfirmed?'ارتداد/ابتلاع + حجم تداول مؤكد':x.fibNear?'السعر داخل نطاق تصحيح فيبوناتشي، ننتظر الشمعة والحجم':'لا يوجد ارتداد مؤكد عند 0.382–0.618';
+ const confirmation=x.bullishReject||x.bullishEngulf?'تأكيد شمعة إيجابية':'ننتظر تأكيد شمعة إيجابية';
  const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div>':'<div class="empty">لا توجد خطة صالحة الآن — إما أن التأكيدات ناقصة أو أن الوقف/الأهداف غير واقعية.</div>';
- return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>فيبوناتشي: '+confirmation+'</b><br>0.382: '+fmt(x.fib.r382)+' · 0.5: '+fmt(x.fib.r500)+' · 0.618: '+fmt(x.fib.r618)+'</div></section>';
+ return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>التأكيد: '+confirmation+'</b><br>ATR(14): '+fmt(x.atr)+' USDT ('+x.atrPct.toFixed(2)+'%)</div></section>';
 }
 async function scan(){
  const btn=$('scan');btn.disabled=true;$('status').textContent='● جارٍ تحليل جميع الفريمات؛ تحليل '+frameLabel(focusFrame())+' بعمق أكبر…';$('results').innerHTML='<div class="empty">يتم تحليل جميع الفريمات الرئيسية، مع تعميق تحليل الفريم المختار…</div>';
