@@ -11,10 +11,10 @@
 main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:23px;font-weight:850}.sub,.muted{color:var(--muted);font-size:13px}.status{border:1px solid var(--line);border-radius:30px;padding:8px 12px;font-size:12px}
 .hero{margin:20px 0;padding:22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(120deg,#142b43,#101d2d)}h1{font-size:25px;margin:0 0 8px}.hero p{color:#b8c8d9;line-height:1.8;margin:0}
 .controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.controls select,.controls button{background:#17283b;color:var(--text);border:1px solid #30465f;border-radius:12px;padding:12px 15px;font:inherit}.controls button{background:#087d62;border:0;font-weight:750;cursor:pointer}.controls button:disabled{opacity:.5}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.stat,.item{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:21px;margin-top:5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.journal-stats{grid-template-columns:repeat(5,1fr)}.stat,.item{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:21px;margin-top:5px}
 .section{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px}.section h2{font-size:18px;margin:0}.list{display:grid;gap:10px}.item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.coin{font-weight:800;font-size:17px}.price{font-variant-numeric:tabular-nums;color:#dbe8f6}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tag{font-size:11px;border-radius:20px;padding:4px 8px;background:#1c3045;color:#c7d8e8}.buy{color:var(--green)}.wait{color:var(--gold)}.sell{color:var(--red)}.score{font-size:20px;font-weight:850;text-align:left}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:15px}
 .note{margin-top:20px;padding:15px;border-radius:14px;background:#182638;color:#b8c8d9;font-size:12px;line-height:1.9}.foot{margin-top:18px;text-align:center;color:#70859d;font-size:11px}
-@media(max-width:560px){main{padding:16px 12px 36px}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:11px 8px}.stat b{font-size:17px}.item{padding:12px}.brand{font-size:20px}}
+@media(max-width:560px){main{padding:16px 12px 36px}.stats{grid-template-columns:repeat(3,1fr)}.journal-stats{grid-template-columns:repeat(2,1fr)}.stat{padding:11px 8px}.stat b{font-size:17px}.item{padding:12px}.brand{font-size:20px}}
 
 .frame-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .frame{background:#0b1725;border:1px solid #263a50;border-radius:12px;padding:10px;min-width:0}
@@ -26,9 +26,9 @@ main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justi
 <body><main>
 <header class="top"><div><div class="brand">◈ Binance Smart Hunter</div><div class="sub">ماسح السوق الفوري • نسخة تجريبية</div></div><div class="status" id="status">● جاهز للفحص</div></header>
 <section class="hero"><h1>اصطد الفرص… ولا تطارد الشموع</h1><p>يفحص كل عملة على فريم 15 دقيقة وساعة و4 ساعات، ويعرض مناطق الدخول والخروج ووقف الخسارة والأهداف وفق المؤشرات والتذبذب. الإشارات احتمالية وليست ضماناً للربح.</p></section>
-<div class="controls"><select id="count" aria-label="عدد العملات"><option value="15">15 عملة</option><option value="25" selected>25 عملة</option><option value="40">40 عملة</option></select><button id="scan">ابدأ الفحص الآن</button></div>
+<div class="controls"><select id="count" aria-label="عدد العملات"><option value="25">25 عملة</option><option value="50">50 عملة</option><option value="75">75 عملة</option><option value="100" selected>100 عملة</option></select><button id="scan">ابدأ الفحص الآن</button></div>
 <section class="stats"><div class="stat"><span class="muted">تم فحصها</span><b id="scanned">—</b></div><div class="stat"><span class="muted">إشارات شراء محتملة</span><b id="signals" class="buy">—</b></div><div class="stat"><span class="muted">آخر تحديث</span><b id="updated" style="font-size:14px">—</b></div></section>
-<div class="section"><h2>أفضل الفرص حسب التقييم</h2><span class="muted" id="market">Binance Spot</span></div><div id="results" class="list"><div class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق الحية.</div></div>
+<section class="stats journal-stats"><div class="stat"><span class="muted">صفقات محسومة</span><b id="resolved">0</b></div><div class="stat"><span class="muted">ناجحة</span><b id="wins" class="buy">0</b></div><div class="stat"><span class="muted">خاسرة</span><b id="losses" class="sell">0</b></div><div class="stat"><span class="muted">نسبة النجاح</span><b id="winrate">—</b></div><div class="stat"><span class="muted">مفتوحة</span><b id="openTrades">0</b></div></section><div class="section"><h2>سجل الصفقات التي رصدها التطبيق</h2><span class="muted">محلي على هذا الجهاز</span></div><div id="journal" class="list"><div class="empty">ستظهر الصفقات هنا بعد رصد إشارات الشراء.</div></div><div class="section"><h2>أفضل الفرص حسب التقييم</h2><span class="muted" id="market">Binance Spot</span></div><div id="results" class="list"><div class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق الحية.</div></div>
 <div class="note"><b>تنبيه أمان مهم:</b> هذه النسخة تقرأ بيانات السوق العامة فقط ولا تتصل بحسابك ولا تنفذ أي أمر شراء أو بيع. لا تضع مفاتيح API هنا. جرّب الإشارات على الورق أولاً، وتحقق من الرسوم والسيولة ووقف الخسارة قبل أي قرار.</div>
 <div class="foot">بيانات عامة من Binance • لا توجد وعود بأرباح • الإصدار 0.3</div>
 </main>
@@ -36,7 +36,14 @@ main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justi
 const API='https://data-api.binance.vision/api/v3';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:n<1?8:4});
-const frames=[{key:'15m',label:'15 دقيقة'},{key:'1h',label:'ساعة'},{key:'4h',label:'4 ساعات'}];
+const frames=[{key:'15m',label:'15 دقيقة',ms:900000},{key:'1h',label:'ساعة',ms:3600000},{key:'4h',label:'4 ساعات',ms:14400000}];
+const JOURNAL_KEY='smartHunterTradeJournalV1';
+function loadJournal(){try{return JSON.parse(localStorage.getItem(JOURNAL_KEY)||'[]')}catch(e){return []}}
+function saveJournal(items){try{localStorage.setItem(JOURNAL_KEY,JSON.stringify(items.slice(-500)))}catch(e){console.warn('تعذر حفظ سجل الصفقات',e)}}
+function renderJournal(){const all=loadJournal(),wins=all.filter(t=>t.result==='win').length,losses=all.filter(t=>t.result==='loss').length,open=all.filter(t=>t.result==='open').length,resolved=wins+losses;$('resolved').textContent=resolved;$('wins').textContent=wins;$('losses').textContent=losses;$('winrate').textContent=resolved?(wins/resolved*100).toFixed(1)+'%':'—';$('openTrades').textContent=open;const recent=all.slice().reverse().slice(0,15);$('journal').innerHTML=recent.length?recent.map(t=>{const label=t.result==='win'?'نجحت: الهدف الأول':t.result==='loss'?'خسرت: وقف الخسارة':t.result==='expired'?'انتهت دون هدف أو وقف':t.result==='ambiguous'?'غير محسومة: الهدف والوقف في شمعة واحدة':'مفتوحة';const cls=t.result==='win'?'buy':t.result==='loss'?'sell':'wait';return '<article class="item"><div><div class="coin">'+t.symbol+' · '+t.interval+'</div><div class="muted">دخول مرجعي: '+fmt(t.entry)+' USDT · '+new Date(t.createdAt).toLocaleString('ar')</div></div><div class="score '+cls+'">'+label+'</div></article>'}).join(''):'<div class="empty">لم تُرصد إشارات شراء مؤكدة بعد.</div>'}
+async function updateJournal(out){let all=loadJournal();for(const t of all.filter(x=>x.result==='open')){try{const rows=await get('/klines?symbol='+t.symbol+'&interval='+t.interval+'&startTime='+(t.candleTime+t.intervalMs)+'&limit=500');let bars=0,done=false;for(const k of rows){if(Number(k[0])+t.intervalMs>Date.now())continue;bars++;const hi=+k[2],lo=+k[3],hitTarget=hi>=t.target,hitStop=lo<=t.stop;if(hitTarget&&hitStop){t.result='ambiguous';t.closedAt=Number(k[0]);done=true;break}if(hitTarget){t.result='win';t.closedAt=Number(k[0]);done=true;break}if(hitStop){t.result='loss';t.closedAt=Number(k[0]);done=true;break}}if(!done&&bars>=72){t.result='expired';t.closedAt=Date.now()}}catch(e){/* احتفظ بالصفقة مفتوحة عند تعذر جلب بيانات المتابعة */}}
+for(const coin of out)for(const fr of coin.frames){if(fr.signal!=='شراء محتمل')continue;const exists=all.some(t=>t.symbol===coin.symbol&&t.interval===fr.interval&&t.candleTime===fr.candleTime);const active=all.some(t=>t.symbol===coin.symbol&&t.interval===fr.interval&&t.result==='open');if(!exists&&!active)all.push({symbol:coin.symbol,interval:fr.interval,candleTime:fr.candleTime,intervalMs:fr.intervalMs,entry:fr.entry,stop:fr.stop,target:fr.tp1,result:'open',createdAt:Date.now()})}
+saveJournal(all);renderJournal()}
 function emaSeries(v,p){const k=2/(p+1),out=[];let x=v[0];out.push(x);for(let i=1;i<v.length;i++){x=v[i]*k+x*(1-k);out.push(x)}return out}
 function rsi(v,p){let g=0,l=0;for(let i=v.length-p;i<v.length;i++){const d=v[i]-v[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;if(g===0)return 0;return 100-100/(1+g/l)}
 function getATR(rows,p){let tr=[];for(let i=1;i<rows.length;i++){const h=+rows[i][2],lo=+rows[i][3],pc=+rows[i-1][4];tr.push(Math.max(h-lo,Math.abs(h-pc),Math.abs(lo-pc)))}return tr.slice(-p).reduce((a,b)=>a+b,0)/Math.min(p,tr.length)}
@@ -63,7 +70,7 @@ async function analyze(symbol,interval){
  const buy=score>=5&&up&&above&&strength<72&&fibConfirmed;
  const signal=buy?'شراء محتمل':exit?'بيع / خروج':fibNear&&!fibConfirmed?'انتظار تأكيد فيبوناتشي':'انتظار';
  const entry=last,stop=Math.min(entry-1.5*atr,swingLow-atr*.25),tp1=entry+1.5*atr,tp2=entry+2.5*atr;
- return {interval,signal,score,last,entry,stop,tp1,tp2,strength,hist,vr,atr,ema9:e9[e9.length-1],ema21:e21[e21.length-1],fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf};
+ return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,stop,tp1,tp2,strength,hist,vr,atr,ema9:e9[e9.length-1],ema21:e21[e21.length-1],fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf};
 }
 function frameHTML(x,label){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='بيع / خروج'?'sell':'wait';
@@ -77,7 +84,7 @@ async function scan(){
   const liquid=tickers.filter(t=>t.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)&&Number(t.quoteVolume)>500000).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,count);
   let out=[],done=0;
   for(let i=0;i<liquid.length;i+=4){
-   const batch=liquid.slice(i,i+4);
+   const batch=liquid.slice(i,i+5);
    const results=await Promise.all(batch.map(async t=>{
     const a=await Promise.allSettled(frames.map(f=>analyze(t.symbol,f.key)));
     return {symbol:t.symbol,price:+t.lastPrice,change:+t.priceChangePercent,volume:+t.quoteVolume,frames:a.filter(z=>z.status==='fulfilled').map(z=>z.value)};
@@ -86,6 +93,7 @@ async function scan(){
   }
   out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء محتمل').length;x.exitCount=x.frames.filter(f=>f.signal==='بيع / خروج').length;x.rank=x.frames.reduce((s,f)=>s+f.score,0)});
   out.sort((a,b)=>b.buyCount-a.buyCount||b.rank-a.rank);
+  await updateJournal(out);
   $('scanned').textContent=out.length;$('signals').textContent=out.filter(x=>x.buyCount>0).length;$('updated').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
   $('results').innerHTML=out.map(x=>'<article class="item"><div><div class="coin">'+x.symbol+'</div><div class="price">'+fmt(x.price)+' USDT <span class="'+(x.change>=0?'buy':'sell')+'">'+(x.change>=0?'+':'')+x.change.toFixed(2)+'%</span></div><div class="tags"><span class="tag">حجم 24 ساعة: '+fmt(x.volume)+' USDT</span><span class="tag '+(x.buyCount?'buy':x.exitCount?'sell':'wait')+'">شراء: '+x.buyCount+'/3 · خروج: '+x.exitCount+'/3</span></div><div class="frame-grid">'+x.frames.map(f=>frameHTML(f,frames.find(z=>z.key===f.interval).label)).join('')+'</div></div></article>').join('')||'<div class="empty">لم تصل نتائج قابلة للعرض.</div>';
   $('status').textContent='● اكتمل الفحص';
@@ -93,5 +101,6 @@ async function scan(){
  finally{btn.disabled=false}
 }
 $('scan').addEventListener('click',scan);
+renderJournal();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
