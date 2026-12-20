@@ -101,6 +101,10 @@ public final class BinanceBridge {
                 BigDecimal market = publicPrice(symbol);
                 if (target.compareTo(market) <= 0 || stop.compareTo(market) >= 0 || stop.signum() <= 0)
                     throw new Exception("تغير السعر؛ لم يتم إرسال الأمر. أعد الفحص.");
+                SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                BigDecimal alreadySpent = new BigDecimal(prefs.getString("spent", "0"));
+                if (alreadySpent.add(amount).compareTo(MAX_ORDER) > 0)
+                    throw new Exception("تم استهلاك ميزانية المخاطرة المحددة بـ10 USDT. أغلق الصفقة السابقة وراجع حسابك ثم أعد ضبط الميزانية يدوياً.");
                 // Reserve the budget before sending the market order. If the network times out,
                 // do not allow a second buy until the user checks Binance and resets manually.
                 if (!prefs.edit().putString("spent", alreadySpent.add(amount).toPlainString()).commit())
