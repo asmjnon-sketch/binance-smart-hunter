@@ -1,0 +1,16 @@
+{
+  "name": "binance-smart-hunter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for Binance Smart Hunter web scanner",
+  "scripts": {
+    "build": "mkdir -p www && cp index.html www/index.html && cp manifest.webmanifest www/manifest.webmanifest"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/core": "^6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  }
+}
