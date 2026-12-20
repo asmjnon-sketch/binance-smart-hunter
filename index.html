@@ -89,7 +89,7 @@ async function scan(){
   const tickers=await get('/ticker/24hr'),count=Number($('count').value);
   const liquid=tickers.filter(t=>t.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)&&Number(t.quoteVolume)>500000).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,count);
   let out=[],done=0;
-  for(let i=0;i<liquid.length;i+=4){
+  for(let i=0;i<liquid.length;i+=5){
    const batch=liquid.slice(i,i+5);
    const results=await Promise.all(batch.map(async t=>{
     const a=await Promise.allSettled(frames.map(f=>analyze(t.symbol,f.key)));
@@ -107,7 +107,6 @@ async function scan(){
  finally{btn.disabled=false}
 }
 window.scanApp=scan;
-$('scan').addEventListener('click',scan);
 window.addEventListener('error',e=>{$('status').textContent='● خطأ برمجي: '+(e.message||'تعذر تشغيل الفحص')});
 loadTradeAmount();
 renderJournal();
