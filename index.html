@@ -43,7 +43,7 @@ function getATR(rows,p){let tr=[];for(let i=1;i<rows.length;i++){const h=+rows[i
 async function get(path){const res=await fetch(API+path);if(!res.ok)throw new Error('تعذر الاتصال ببيانات Binance ('+res.status+')');return res.json()}
 async function analyze(symbol,interval){
  const rows=await get('/klines?symbol='+symbol+'&interval='+interval+'&limit=100');
- const closed=rows.slice(0,-1),c=closed.map(x=>+x[4]),last=c[c.length-1];
+ const closed=rows.slice(0,-1),c=closed.map(x=>+x[4]),last=c[c.length-1],prev=closed[closed.length-2],cur=closed[closed.length-1];
  const e9=emaSeries(c,9),e21=emaSeries(c,21),e12=emaSeries(c,12),e26=emaSeries(c,26);
  const macd=e12.map((v,i)=>v-e26[i]),sig=emaSeries(macd.slice(-40),9),hist=macd[macd.length-1]-sig[sig.length-1];
  const strength=rsi(c,14),atr=getATR(closed,14),vols=closed.map(x=>+x[5]),vavg=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/Math.max(1,vols.slice(-21,-1).length),vr=vols[vols.length-1]/Math.max(vavg,1e-12);
@@ -52,17 +52,23 @@ async function analyze(symbol,interval){
  const fib={high:swingHigh,low:swingLow,r236:swingHigh-range*.236,r382:swingHigh-range*.382,r500:swingHigh-range*.5,r618:swingHigh-range*.618,r786:swingHigh-range*.786};
  const fibLevels=[['0.236',fib.r236],['0.382',fib.r382],['0.5',fib.r500],['0.618',fib.r618],['0.786',fib.r786]];
  const nearestFib=fibLevels.sort((x,y)=>Math.abs(x[1]-last)-Math.abs(y[1]-last))[0];
- const fibDistance=Math.abs(nearestFib[1]-last),fibNear=fibDistance<=Math.max(atr*.35,last*.0015);
- let score=0;if(up)score+=2;if(above)score++;if(strength>=52&&strength<=69)score++;if(hist>0)score++;if(vr>=1.15)score++;if(fibNear)score++;
+ const fibDistance=Math.abs(nearestFib[1]-last),fibNear=fibDistance<=Math.max(atr*.5,last*.002);
+ const open=+cur[1],high=+cur[2],low=+cur[3],close=+cur[4],prevOpen=+prev[1],prevClose=+prev[4];
+ const body=Math.abs(close-open),lowerWick=Math.min(open,close)-low;
+ const bullishReject=close>open&&lowerWick>=Math.max(body*1.2,atr*.12)&&close>nearestFib[1];
+ const bullishEngulf=close>open&&prevClose<prevOpen&&open<=prevClose&&close>=prevOpen;
+ const fibConfirmed=fibNear&&(bullishReject||bullishEngulf)&&vr>=1;
+ let score=0;if(up)score+=2;if(above)score++;if(strength>=52&&strength<=69)score++;if(hist>0)score++;if(vr>=1.15)score++;if(fibConfirmed)score++;
  const exit=last<e21[e21.length-1]&&hist<0&&strength<45;
- const buy=score>=5&&up&&above&&strength<72;
- const signal=buy?'شراء محتمل':exit?'بيع / خروج':'انتظار';
- const entry=fibNear?nearestFib[1]:last,stop=Math.min(entry-1.5*atr,swingLow-atr*.25),tp1=entry+1.5*atr,tp2=entry+2.5*atr;
- return {interval,signal,score,last,entry,stop,tp1,tp2,strength,hist,vr,atr,ema9:e9[e9.length-1],ema21:e21[e21.length-1],fib,nearestFib,fibNear,fibDistance};
+ const buy=score>=5&&up&&above&&strength<72&&fibConfirmed;
+ const signal=buy?'شراء محتمل':exit?'بيع / خروج':fibNear&&!fibConfirmed?'انتظار تأكيد فيبوناتشي':'انتظار';
+ const entry=last,stop=Math.min(entry-1.5*atr,swingLow-atr*.25),tp1=entry+1.5*atr,tp2=entry+2.5*atr;
+ return {interval,signal,score,last,entry,stop,tp1,tp2,strength,hist,vr,atr,ema9:e9[e9.length-1],ema21:e21[e21.length-1],fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf};
 }
 function frameHTML(x,label){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='بيع / خروج'?'sell':'wait';
- return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div><div class="levels"><div class="level">دخول مرجعي<b>'+fmt(x.entry)+'</b></div><div class="level">وقف خسارة<b>'+fmt(x.stop)+'</b></div><div class="level">هدف أول<b>'+fmt(x.tp1)+'</b></div><div class="level">هدف ثانٍ<b>'+fmt(x.tp2)+'</b></div></div><div class="metrics">RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>فيبوناتشي: '+(x.fibNear?'السعر قريب من '+x.nearestFib[0]:'لا يوجد ارتداد قريب')+'</b><br>0.382: '+fmt(x.fib.r382)+' · 0.5: '+fmt(x.fib.r500)+'<br>0.618: '+fmt(x.fib.r618)+' · 0.786: '+fmt(x.fib.r786)+'</div></section>';
+ const confirmation=x.fibConfirmed?'تأكيد إيجابي: شمعة ارتداد/ابتلاع وحجم مناسب':x.fibNear?'المستوى قريب، انتظر شمعة تأكيد':'بانتظار اقتراب السعر من مستوى';
+ return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div><div class="levels"><div class="level">دخول بعد التأكيد<b>'+fmt(x.entry)+'</b></div><div class="level">وقف خسارة<b>'+fmt(x.stop)+'</b></div><div class="level">هدف أول<b>'+fmt(x.tp1)+'</b></div><div class="level">هدف ثانٍ<b>'+fmt(x.tp2)+'</b></div></div><div class="metrics">RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>فيبوناتشي: '+confirmation+'</b><br>0.382: '+fmt(x.fib.r382)+' · 0.5: '+fmt(x.fib.r500)+'<br>0.618: '+fmt(x.fib.r618)+' · 0.786: '+fmt(x.fib.r786)+'</div></section>';
 }
 async function scan(){
  const btn=$('scan');btn.disabled=true;$('status').textContent='● جارٍ تحليل الأطر الثلاثة…';$('results').innerHTML='<div class="empty">يتم تحليل 15 دقيقة وساعة و4 ساعات لكل عملة…</div>';
