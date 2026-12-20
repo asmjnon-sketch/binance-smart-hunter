@@ -1,29 +1,43 @@
 # Binance Smart Hunter
 
-A cautious Binance Spot market scanner and paper-trading starter project.
+ماسح تجريبي لسوق Binance Spot، يعرض فرصاً محتملة اعتماداً على مؤشرات فنية. هذه الأداة ليست مستشاراً مالياً ولا تضمن الأرباح.
 
-## Current scope
-- Scans Binance USDT spot pairs using public market data.
-- Calculates EMA, RSI, and recent volume change.
-- Ranks possible setups; it does **not** promise profits.
-- Paper mode only. No real orders are sent.
+## ما الذي يفعله الإصدار الحالي؟
+- يفحص أزواج USDT الأعلى سيولة باستخدام بيانات السوق العامة.
+- يحسب EMA وRSI والزخم، ويرتب النتائج حسب درجة فنية.
+- يعرض النتائج في واجهة عربية مناسبة لشاشة الهاتف.
+- لا يحتاج إلى مفاتيح API ولا يتصل بحسابك.
+- **لا ينفذ أوامر شراء أو بيع**؛ جميع الإشارات للمراقبة والتجربة فقط.
 
-## Requirements
-- Python 3.10+
-- Internet access to Binance public market-data endpoints
+## تشغيل نسخة Python
+يتطلب Python 3.10 أو أحدث واتصالاً بالإنترنت:
 
-## Run locally
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
+# Windows:
+.venv\\Scripts\\activate
+# Linux / macOS:
+source .venv/bin/activate
 pip install -r requirements.txt
 python -m app
 ```
 
-## Configuration
-Copy `.env.example` to `.env` and adjust values if needed. Public scanning works without API keys.
-Never commit `.env`, API keys, or secrets. If API access is added later, use a dedicated key with Spot trading only and withdrawals disabled.
+يمكن تعديل الإعدادات في ملف `.env` بعد نسخ `.env.example`. لا ترفع ملف `.env` أو أي مفاتيح سرية إلى GitHub.
 
-## Safety
-This project starts in paper mode and does not place live trades. Crypto assets are volatile; signals can be wrong and losses are possible. Test thoroughly before considering any live-trading integration.
+## الاختبارات
+شغّل الاختبارات المحلية بالأمر:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+ويشغّل GitHub Actions الاختبارات تلقائياً عند كل تحديث.
+
+## تشغيل واجهة الويب
+افتح `index.html` من خلال خادم ويب محلي يدعم HTTPS/طلبات المتصفح المناسبة. لا يوجد رابط عام منشور حالياً، ولم يتم تفعيل GitHub Pages.
+
+## الأمان والحدود
+- لا تدخل مفاتيح Binance API في الواجهة أو في المستودع.
+- لا توجد ميزة تداول حقيقي في هذا الإصدار.
+- اختبر أي تطوير مستقبلي على بيانات تاريخية أو حساب تجريبي أولاً.
+- العملات الرقمية شديدة التقلب، وقد تكون الإشارات خاطئة وتؤدي القرارات إلى خسائر.
