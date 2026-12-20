@@ -77,7 +77,6 @@ async function analyze(symbol,interval){
  const atr=getATR(closed,14),atrPct=atr/last*100;
  const vols=closed.map(x=>+x[5]),vavg=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/20,vr=vols.at(-1)/Math.max(vavg,1e-12);
  const up=e9.at(-1)>e21.at(-1)&&e21.at(-1)>e50.at(-1),above=last>e21.at(-1);
- // ATR(14) measures volatility and determines the nearby trade levels.
  const swing=closed.slice(-20);
  const swingLow=Math.min(...swing.map(k=>+k[3]));
  const o=+cur[1],h=+cur[2],l=+cur[3],cl=+cur[4],po=+prev[1],pc=+prev[4],body=Math.abs(cl-o),lower=Math.min(o,cl)-l;
@@ -85,42 +84,57 @@ async function analyze(symbol,interval){
  const bullishEngulf=cl>o&&pc<po&&o<=pc&&cl>=po;
  const candleConfirmed=bullishReject||bullishEngulf;
  const volatilityOK=atrPct>=.15&&atrPct<=6;
- // Restore the original first-version score: EMA9/21, price vs EMA9, RSI and short momentum.
  const momentum=(last/c[c.length-4]-1)*100;
+ // Detect a fresh 20-candle range breakout in any of the latest three closed candles.
+ let breakout=false,breakoutLevel=0,breakoutVolume=0,breakoutAge=99;
+ for(let j=Math.max(20,closed.length-3);j<closed.length;j++){
+  const prior=closed.slice(j-20,j);
+  const rangeHigh=Math.max(...prior.map(k=>+k[2]));
+  const avgVol=prior.reduce((s,k)=>s+(+k[5]),0)/prior.length;
+  const candleClose=+closed[j][4],candleVol=+closed[j][5],volumeRatio=candleVol/Math.max(avgVol,1e-12);
+  const fast=emaSeries(c.slice(0,j+1),9).at(-1);
+  if(candleClose>rangeHigh&&volumeRatio>=1.15&&candleClose>fast){
+   breakout=true;breakoutLevel=rangeHigh;breakoutVolume=volumeRatio;breakoutAge=closed.length-1-j;break;
+  }
+ }
+ const distanceFromFast=(last-e9.at(-1))/Math.max(atr,1e-12);
+ const freshBreakout=breakout&&breakoutAge<=2&&distanceFromFast<=.85&&last>=breakoutLevel-.20*atr;
+ const pullbackEntry=breakout&&breakoutAge<=3&&last>=e9.at(-1)-.25*atr&&last<=e9.at(-1)+.45*atr&&last>=breakoutLevel-.35*atr;
+ // A high RSI does not cancel a fresh confirmed breakout; it still cannot justify chasing an extended candle.
+ const earlyEntry=freshBreakout||pullbackEntry;
  let score=0;
  if(e9.at(-1)>e21.at(-1)) score+=2;
  if(last>e9.at(-1)) score++;
- if(strength>=50&&strength<=68) score++;
+ if((strength>=50&&strength<=68)||(earlyEntry&&strength<=85)) score++;
  if(momentum>0) score++;
- if(strength>75) score--;
+ if(strength>75&&!earlyEntry) score--;
  if(momentum< -1) score--;
- // Confirmation uses candle structure and volume.
  const volumeOK=vr>=1.0;
  if(candleConfirmed&&volumeOK) score++;
+ if(earlyEntry) score+=2;
  const trendOK=e9.at(-1)>e21.at(-1)&&last>e9.at(-1);
- const momentumOK=momentum>0&&strength>=50&&strength<=75;
+ const momentumOK=momentum>0&&strength>=50&&strength<=85;
  const entry=last;
- // Use a recent local invalidation level, not the lowest low of a broad 60-candle window.
- const stop=entry-.65*atr;
+ // Tight 15m plan: ATR-based nearby targets, with a compact invalidation distance.
+ const stop=entry-.45*atr;
  const risk=entry-stop;
- const riskOK=Number.isFinite(risk)&&risk>0&&risk<=1.8*atr;
- // Nearby take-profit levels use ATR(14) multiples.
- const tp1=entry+.90*atr;
- const tp2=entry+1.25*atr;
- const tp3=entry+1.60*atr;
+ const riskOK=Number.isFinite(risk)&&risk>0&&risk<=1.2*atr;
+ const tp1=entry+.55*atr;
+ const tp2=entry+.85*atr;
+ const tp3=entry+1.15*atr;
  const targetRoom=tp1>entry&&tp2>tp1&&tp3>tp2;
  const tradeGeometryOK=riskOK&&targetRoom;
- const buy=score>=4&&volatilityOK&&(trendOK||momentumOK)&&tradeGeometryOK;
+ const buy=score>=4&&volatilityOK&&(earlyEntry||(trendOK&&momentumOK&&candleConfirmed&&volumeOK))&&tradeGeometryOK;
  const exit=last<e21.at(-1)&&hist<0&&strength<45;
  const signal=buy?'شراء محتمل':exit?'خروج / ضعف':'انتظار التأكيد';
- const entryLow=Math.max(0,entry-.12*atr),entryHigh=entry+.05*atr;
- return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),bullishReject,bullishEngulf,riskOK,targetRoom};
+ const entryLow=Math.max(0,entry-.10*atr),entryHigh=entry+.05*atr;
+ return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),bullishReject,bullishEngulf,breakout,breakoutLevel,breakoutVolume,breakoutAge,earlyEntry,pullbackEntry,riskOK,targetRoom};
 }
 function frameHTML(x,label){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
  const confirmation=x.bullishReject||x.bullishEngulf?'تأكيد شمعة إيجابية':'ننتظر تأكيد شمعة إيجابية';
  const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div>':'<div class="empty">لا توجد خطة صالحة الآن — إما أن التأكيدات ناقصة أو أن الوقف/الأهداف غير واقعية.</div>';
- return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>التأكيد: '+confirmation+'</b><br>ATR(14): '+fmt(x.atr)+' USDT ('+x.atrPct.toFixed(2)+'%)</div></section>';
+ return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>التأكيد: '+confirmation+'</b><br>'+(x.earlyEntry?(x.pullbackEntry?'فرصة إعادة اختبار بعد اختراق حديث':'اختراق مبكر مؤكد بالحجم'):'لا يوجد اختراق مبكر مؤكد')+'<br>ATR(14): '+fmt(x.atr)+' USDT ('+x.atrPct.toFixed(2)+'%)</div></section>';
 }
 async function scan(){
  const btn=$('scan');btn.disabled=true;$('status').textContent='● جارٍ تحليل جميع الفريمات؛ تحليل '+frameLabel(focusFrame())+' بعمق أكبر…';$('results').innerHTML='<div class="empty">يتم تحليل جميع الفريمات الرئيسية، مع تعميق تحليل الفريم المختار…</div>';
