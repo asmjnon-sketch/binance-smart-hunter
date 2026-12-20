@@ -33,6 +33,29 @@ main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justi
 <div class="foot">بيانات عامة من Binance • لا توجد وعود بأرباح • الإصدار 0.3</div>
 </main>
 <script>
+/* Safe fallback: remains available if the advanced scanner script fails to parse or initialize. */
+window.scanApp = async function(){
+ const button=document.getElementById('scan'), status=document.getElementById('status'), results=document.getElementById('results');
+ if(button) button.disabled=true;
+ if(status) status.textContent='● بدأ الفحص الاحتياطي؛ جارٍ الاتصال ببيانات Binance…';
+ if(results) results.innerHTML='<div class="empty">جارٍ جلب بيانات السوق…</div>';
+ try{
+  const response=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr');
+  if(!response.ok) throw new Error('استجابة Binance: '+response.status);
+  const data=await response.json();
+  const count=Number(document.getElementById('count')?.value||25);
+  const coins=data.filter(x=>x.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)&&Number(x.quoteVolume)>500000).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,count);
+  if(results) results.innerHTML=coins.map(x=>'<article class="item"><div><div class="coin">'+x.symbol+'</div><div class="price">'+Number(x.lastPrice).toPrecision(8)+' USDT</div></div><div class="score '+(Number(x.priceChangePercent)>=0?'buy':'sell')+'">'+Number(x.priceChangePercent).toFixed(2)+'%</div></article>').join('')||'<div class="empty">لا توجد عملات مطابقة.</div>';
+  if(document.getElementById('scanned')) document.getElementById('scanned').textContent=coins.length;
+  if(document.getElementById('updated')) document.getElementById('updated').textContent=new Date().toLocaleTimeString('ar');
+  if(status) status.textContent='● نجح الاتصال؛ عرض '+coins.length+' عملة (وضع فحص احتياطي)';
+ }catch(error){
+  if(status) status.textContent='● فشل الاتصال: '+(error.message||error);
+  if(results) results.innerHTML='<div class="empty">تعذر جلب بيانات Binance. تحقق من الإنترنت ثم أعد المحاولة.<br>'+String(error.message||error)+'</div>';
+ }finally{if(button) button.disabled=false;}
+};
+</script>
+<script>
 const API='https://data-api.binance.vision/api/v3';
 const $=id=>document.getElementById(id);
 function storageGet(key,fallback=''){try{return window.localStorage.getItem(key)??fallback}catch(e){console.warn('Local storage unavailable',e);return fallback}}
