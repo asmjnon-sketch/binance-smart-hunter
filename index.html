@@ -96,12 +96,24 @@ async function analyze(symbol,interval){
  const momentumOK=hist>0&&hist>prevHist&&strength>=50&&strength<=70;
  const trendOK=up&&above;
  const fibConfirmed=fibNear&&candleConfirmed&&volumeOK;
- const buy=volatilityOK&&trendOK&&momentumOK&&fibConfirmed;
+ const entry=last;
+ // Use a recent local invalidation level, not the lowest low of a broad 60-candle window.
+ const localLow=Math.min(...closed.slice(-12).map(k=>+k[3]));
+ const stop=Math.min(localLow-.12*atr,fib.r618-.12*atr);
+ const risk=entry-stop;
+ const riskOK=Number.isFinite(risk)&&risk>=.35*atr&&risk<=1.8*atr;
+ // Targets are capped by the recent impulse high and modest Fibonacci extensions.
+ const resistance=swingHigh;
+ const tp1=Math.min(entry+1.0*risk,resistance-.10*atr);
+ const tp2=Math.min(entry+1.6*risk,swingHigh+.272*range);
+ const tp3=Math.min(entry+2.2*risk,swingHigh+.618*range);
+ const targetRoom=tp1>=entry+.75*risk&&tp2>tp1+.15*risk&&tp3>tp2+.15*risk;
+ const tradeGeometryOK=riskOK&&targetRoom;
+ const buy=volatilityOK&&trendOK&&momentumOK&&fibConfirmed&&tradeGeometryOK;
  const exit=last<e21.at(-1)&&hist<0&&strength<45;
  const signal=buy?'شراء مؤكد فنياً':exit?'خروج / ضعف':'انتظار التأكيد';
- const entry=last,stop=Math.min(entry-1.4*atr,swingLow-.15*atr),risk=entry-stop;
- const entryLow=Math.max(0,entry-.2*atr),entryHigh=entry+.1*atr;
- return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score:[volatilityOK,trendOK,momentumOK,fibConfirmed].filter(Boolean).length,last,entry,entryLow,entryHigh,stop,tp1:entry+risk,tp2:entry+2*risk,tp3:entry+3*risk,riskReward:2,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf};
+ const entryLow=Math.max(0,entry-.12*atr),entryHigh=entry+.05*atr;
+ return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score:[volatilityOK,trendOK,momentumOK,fibConfirmed,tradeGeometryOK].filter(Boolean).length,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf,riskOK,targetRoom};
 }
 function frameHTML(x,label){
  const cls=x.signal==='شراء مؤكد فنياً'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
