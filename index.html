@@ -28,15 +28,15 @@ main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justi
 <section class="hero"><h1>اصطد الفرص… ولا تطارد الشموع</h1><p>يحلل جميع الفريمات في الخلفية، ثم يعرض أفضل 10 فرص فقط مع توافق الاتجاه ومستويات الدخول ووقف الخسارة والأهداف باستخدام ATR(14). لا ينفذ أي صفقة دون تأكيدك الصريح. عند ربط Binance يمكنك إرسال شراء Spot بحد أقصى 10 USDT ومحاولة وضع هدف ووقف خسارة OCO. الإشارات احتمالية وليست ضماناً للربح.</p></section>
 <div class="controls"><label class="muted" for="focusInterval" style="align-self:center">الفريم الأساسي للتحليل المعمّق</label><select id="focusInterval" aria-label="الفريم الأساسي للتحليل المعمق"><option value="1m">دقيقة</option><option value="3m">3 دقائق</option><option value="5m">5 دقائق</option><option value="15m" selected>15 دقيقة</option><option value="30m">30 دقيقة</option><option value="1h">ساعة</option><option value="2h">ساعتان</option><option value="4h">4 ساعات</option><option value="6h">6 ساعات</option><option value="8h">8 ساعات</option><option value="12h">12 ساعة</option><option value="1d">يوم</option><option value="3d">3 أيام</option><option value="1w">أسبوع</option><option value="1M">شهر</option></select><select id="count" aria-label="عدد العملات"><option value="25">25 عملة</option><option value="50">50 عملة</option><option value="75">75 عملة</option><option value="100" selected>100 عملة</option></select><label class="muted" for="tradeAmount" style="align-self:center">قيمة الصفقة (USDT)</label><input id="tradeAmount" type="number" min="5" max="10" step="0.5" value="10" inputmode="decimal" aria-label="قيمة الصفقة بالدولار" style="width:118px"><button id="scan" type="button" onclick="window.scanApp && window.scanApp()">ابدأ الفحص الآن</button></div>
 <section class="item" style="display:block;margin-top:12px">
-<div class="section" style="margin-top:0"><h2>ربط حساب Binance Spot</h2><span class="muted" id="binanceState">غير مربوط</span></div>
+<div class="section" style="margin-top:0"><h2>ربط حساب Binance Spot</h2><span class="muted" id="binanceState">غير مربوط</span><span class="muted">المتبقي من الميزانية: <b id="budgetLeft">10 USDT</b></span></div>
 <div class="controls" style="margin-bottom:6px">
 <input id="binanceApiKey" type="password" autocomplete="off" placeholder="API Key" aria-label="مفتاح API">
 <input id="binanceSecret" type="password" autocomplete="off" placeholder="Secret Key" aria-label="المفتاح السري">
 <button type="button" onclick="saveBinanceKeys()">حفظ المفاتيح على الهاتف</button>
 <button type="button" onclick="testBinanceConnection()">اختبار الاتصال</button>
-<button type="button" style="background:#7b3344" onclick="removeBinanceKeys()">فصل الحساب</button>
+<button type="button" style="background:#7b3344" onclick="removeBinanceKeys()">فصل الحساب</button><button type="button" style="background:#8a6421" onclick="resetBinanceBudget()">إعادة ضبط ميزانية 10 USDT</button>
 </div>
-<div class="muted">أنشئ مفتاحاً بصلاحية القراءة وتداول Spot فقط، وأوقف السحب والتحويلات. لا ترسل المفاتيح في المحادثة. تُشفّر داخل Android Keystore على الهاتف.</div>
+<div class="muted">أنشئ مفتاحاً بصلاحية القراءة وتداول Spot فقط، وأوقف السحب والتحويلات. لا ترسل المفاتيح في المحادثة. تُشفّر داخل Android Keystore على الهاتف. ميزانية الشراء الإجمالية 10 USDT فقط، ولا تُتاح من جديد إلا بعد إغلاق الصفقة ومراجعة حسابك ثم إعادة ضبطها يدوياً.</div>
 </section>
 <section class="stats"><div class="stat"><span class="muted">تم فحصها</span><b id="scanned">—</b></div><div class="stat"><span class="muted">إشارات شراء محتملة</span><b id="signals" class="buy">—</b></div><div class="stat"><span class="muted">آخر تحديث</span><b id="updated" style="font-size:14px">—</b></div></section>
 <section class="stats journal-stats"><div class="stat"><span class="muted">صفقات محسومة</span><b id="resolved">0</b></div><div class="stat"><span class="muted">ناجحة</span><b id="wins" class="buy">0</b></div><div class="stat"><span class="muted">خاسرة</span><b id="losses" class="sell">0</b></div><div class="stat"><span class="muted">نسبة النجاح</span><b id="winrate">—</b></div><div class="stat"><span class="muted">مفتوحة</span><b id="openTrades">0</b></div></section><div class="section"><h2>نتائج الصفقات الناجحة والخاسرة</h2><span class="muted">النجاح يُحسب عند بلوغ الهدف الأول؛ المتابعة تتم بعد كل فحص</span></div><div id="journal" class="list"><div class="empty">ستظهر الصفقات هنا بعد رصد إشارات الشراء.</div></div><div class="section"><h2>أفضل الفرص المؤكدة فقط</h2><span class="muted" id="market">Binance Spot</span></div><div id="results" class="list"><div class="empty">اضغط «ابدأ الفحص الآن» لجلب بيانات السوق الحية.</div></div>
@@ -174,7 +174,7 @@ async function scan(){
 let binanceCallbackCounter=0;
 window.binancePending={};
 window.onBinanceResult=function(id,ok,message,data){
- const state=$('binanceState');if(state)state.textContent=ok?'تم الاتصال / الرد من Binance':'تعذر الاتصال / التنفيذ';
+ const state=$('binanceState');if(state)state.textContent=ok?'تم الاتصال / الرد من Binance':'تعذر الاتصال / التنفيذ';if(window.NativeBinance)$('budgetLeft').textContent=window.NativeBinance.getRemainingBudget()+' USDT';
  if(window.binancePending&&window.binancePending[id])delete window.binancePending[id];
  alert(message+(data&&data.buyExecuted?'\\nتحقق من أوامر OCO المفتوحة في Binance.':''));
 };
@@ -192,7 +192,7 @@ function testBinanceConnection(){
  if(!window.NativeBinance||!window.NativeBinance.hasCredentials()){alert('احفظ مفاتيح Binance أولاً.');return}
  const id=binanceId();window.binancePending[id]=true;$('binanceState').textContent='جارٍ اختبار الاتصال…';window.NativeBinance.testConnection(id);
 }
-function removeBinanceKeys(){
+function resetBinanceBudget(){\n if(!window.NativeBinance)return;\n if(confirm('لا تضغط موافق إلا بعد التأكد من إغلاق الصفقة السابقة وإلغاء أوامرها المفتوحة من Binance. هل تريد إعادة ضبط حد 10 USDT؟')){const ok=window.NativeBinance.resetRiskBudget();$('budgetLeft').textContent=window.NativeBinance.getRemainingBudget()+' USDT';alert(ok?'تمت إعادة ضبط الميزانية.':'تعذر إعادة الضبط.');}\n}\nfunction removeBinanceKeys(){
  if(!window.NativeBinance)return;
  if(confirm('هل تريد حذف مفاتيح Binance المحفوظة من هذا الهاتف؟')){window.NativeBinance.clearCredentials();$('binanceState').textContent='تم فصل الحساب';alert('حُذفت المفاتيح المحفوظة من الهاتف.');}
 }
@@ -205,8 +205,8 @@ function prepareBuy(symbol,target,stop){
  const id=binanceId();window.binancePending[id]=true;$('binanceState').textContent='جارٍ إرسال الأمر…';
  window.NativeBinance.placeProtectedBuy(symbol,String(amount),String(target),String(stop),id);
 }
-window.saveBinanceKeys=saveBinanceKeys;window.testBinanceConnection=testBinanceConnection;window.removeBinanceKeys=removeBinanceKeys;window.prepareBuy=prepareBuy;
-if(window.NativeBinance&&window.NativeBinance.hasCredentials())$('binanceState').textContent='المفاتيح محفوظة على الهاتف';
+window.saveBinanceKeys=saveBinanceKeys;window.testBinanceConnection=testBinanceConnection;window.removeBinanceKeys=removeBinanceKeys;window.resetBinanceBudget=resetBinanceBudget;window.prepareBuy=prepareBuy;
+if(window.NativeBinance){$('budgetLeft').textContent=window.NativeBinance.getRemainingBudget()+' USDT';if(window.NativeBinance.hasCredentials())$('binanceState').textContent='المفاتيح محفوظة على الهاتف';}
 window.scanApp=scan;
 window.addEventListener('error',e=>{$('status').textContent='● خطأ برمجي: '+(e.message||'تعذر تشغيل الفحص')});
 try{loadTradeAmount();renderJournal()}catch(e){console.error('Startup initialization failed',e);$('status').textContent='● خطأ تهيئة: '+(e.message||e)}
