@@ -1,0 +1,8 @@
+{
+  "appId": "com.asmjnon.smart_hunter",
+  "appName": "Binance Smart Hunter",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
