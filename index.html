@@ -69,7 +69,7 @@ function loadJournal(){try{return JSON.parse(storageGet(JOURNAL_KEY,'[]'))}catch
 function saveJournal(items){try{storageSet(JOURNAL_KEY,JSON.stringify(items.slice(-500)))}catch(e){console.warn('تعذر حفظ سجل الصفقات',e)}}
 function renderJournal(){const all=loadJournal(),wins=all.filter(t=>t.result==='win').length,losses=all.filter(t=>t.result==='loss').length,open=all.filter(t=>t.result==='open').length,resolved=wins+losses;$('resolved').textContent=resolved;$('wins').textContent=wins;$('losses').textContent=losses;$('winrate').textContent=resolved?(wins/resolved*100).toFixed(1)+'%':'—';$('openTrades').textContent=open;const recent=all.slice().reverse().slice(0,15);$('journal').innerHTML=recent.length?recent.map(t=>{const label=t.result==='win'?'نجحت: الهدف الأول':t.result==='loss'?'خسرت: وقف الخسارة':t.result==='expired'?'انتهت دون هدف أو وقف':t.result==='ambiguous'?'غير محسومة: الهدف والوقف في شمعة واحدة':'مفتوحة';const cls=t.result==='win'?'buy':t.result==='loss'?'sell':'wait';return '<article class="item"><div><div class="coin">'+t.symbol+' · '+t.interval+'</div><div class="muted">دخول مرجعي: '+fmt(t.entry)+' USDT · الهدف الأول: '+fmt(t.target)+' · وقف الخسارة: '+fmt(t.stop)+' USDT</div><div class="muted">'+new Date(t.createdAt).toLocaleString('ar')+'</div></div><div class="score '+cls+'">'+label+'</div></article>'}).join(''):'<div class="empty">لم تُرصد إشارات شراء مؤكدة بعد.</div>'}
 async function updateJournal(out){let all=loadJournal();for(const t of all.filter(x=>x.result==='open')){try{const rows=await get('/klines?symbol='+t.symbol+'&interval='+t.interval+'&startTime='+(t.candleTime+t.intervalMs)+'&limit=500');let bars=0,done=false;for(const k of rows){if(Number(k[0])+t.intervalMs>Date.now())continue;bars++;const hi=+k[2],lo=+k[3],hitTarget=hi>=t.target,hitStop=lo<=t.stop;if(hitTarget&&hitStop){t.result='ambiguous';t.closedAt=Number(k[0]);done=true;break}if(hitTarget){t.result='win';t.closedAt=Number(k[0]);done=true;break}if(hitStop){t.result='loss';t.closedAt=Number(k[0]);done=true;break}}if(!done&&bars>=72){t.result='expired';t.closedAt=Date.now()}}catch(e){/* احتفظ بالصفقة مفتوحة عند تعذر جلب بيانات المتابعة */}}
-for(const coin of out)for(const fr of coin.frames.filter(f=>f.interval===focusFrame())){if(fr.signal!=='شراء محتمل'||!fr.riskOK||!fr.targetRoom)continue;const exists=all.some(t=>t.symbol===coin.symbol&&t.interval===fr.interval&&t.candleTime===fr.candleTime);const active=all.some(t=>t.symbol===coin.symbol&&t.interval===fr.interval&&t.result==='open');if(!exists&&!active)all.push({symbol:coin.symbol,interval:fr.interval,candleTime:fr.candleTime,intervalMs:fr.intervalMs,entry:fr.entry,stop:fr.stop,target:fr.tp1,result:'open',createdAt:Date.now()})}
+for(const coin of out)for(const fr of coin.frames.filter(f=>f.interval===focusFrame())){if(fr.signal!=='شراء محتمل'||!fr.riskOK||!fr.targetRoom)continue;const exists=all.some(t=>t.symbol===coin.symbol&&t.interval===fr.interval&&t.candleTime===fr.candleTime);const active=all.some(t=>t.symbol===coin.symbol&&t.interval===fr.interval&&t.result==='open');if(!exists&&!active&&coin.frames.filter(h=>h.intervalMs>fr.intervalMs&&h.ema9>h.ema21&&h.last>h.ema21&&h.hist>=0).length>=2)all.push({symbol:coin.symbol,interval:fr.interval,candleTime:fr.candleTime,intervalMs:fr.intervalMs,entry:fr.entry,stop:fr.stop,target:fr.tp1,result:'open',createdAt:Date.now()})}
 saveJournal(all);renderJournal()}
 function emaSeries(v,p){const k=2/(p+1),out=[];let x=v[0];out.push(x);for(let i=1;i<v.length;i++){x=v[i]*k+x*(1-k);out.push(x)}return out}
 function rsi(v,p){let g=0,l=0;for(let i=v.length-p;i<v.length;i++){const d=v[i]-v[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;if(g===0)return 0;return 100-100/(1+g/l)}
@@ -109,10 +109,11 @@ async function analyze(symbol,interval){
   }
  }
  const distanceFromFast=(last-e9.at(-1))/Math.max(atr,1e-12);
- const freshBreakout=breakout&&breakoutAge<=2&&distanceFromFast<=.85&&last>=breakoutLevel-.20*atr;
- const pullbackEntry=breakout&&breakoutAge<=3&&last>=e9.at(-1)-.25*atr&&last<=e9.at(-1)+.45*atr&&last>=breakoutLevel-.35*atr;
- // A high RSI does not cancel a fresh confirmed breakout; it still cannot justify chasing an extended candle.
- const earlyEntry=freshBreakout||pullbackEntry;
+ // لا ندخل على شمعة الاختراق نفسها؛ ننتظر إعادة اختبار المستوى وإغلاقاً فوقه.
+ const freshBreakout=breakout&&breakoutAge===0;
+ const retestConfirmed=breakout&&breakoutAge>=1&&breakoutAge<=3&&l<=breakoutLevel+.20*atr&&l>=breakoutLevel-.35*atr&&cl>breakoutLevel&&distanceFromFast<=.75&&candleConfirmed&&vr>=1.05;
+ const pullbackEntry=retestConfirmed;
+ const earlyEntry=retestConfirmed;
  let score=0;
  if(e9.at(-1)>e21.at(-1)) score+=2;
  if(last>e9.at(-1)) score++;
@@ -135,7 +136,8 @@ async function analyze(symbol,interval){
  const tp3=entry+1.15*atr;
  const targetRoom=tp1>entry&&tp2>tp1&&tp3>tp2;
  const tradeGeometryOK=riskOK&&targetRoom;
- const buy=score>=4&&volatilityOK&&(earlyEntry||(trendOK&&momentumOK&&candleConfirmed&&volumeOK))&&tradeGeometryOK;
+ const notChasing=distanceFromFast<=.85&&(!breakout||last<=breakoutLevel+1.0*atr);
+ const buy=score>=5&&volatilityOK&&earlyEntry&&trendOK&&momentumOK&&candleConfirmed&&volumeOK&&tradeGeometryOK&&notChasing;
  const exit=last<e21.at(-1)&&hist<0&&strength<45;
  const signal=buy?'شراء محتمل':exit?'خروج / ضعف':'انتظار التأكيد';
  const entryLow=Math.max(0,entry-.10*atr),entryHigh=entry+.05*atr;
@@ -144,7 +146,7 @@ async function analyze(symbol,interval){
 function frameHTML(x,label,symbol){
  const cls=x.signal==='شراء محتمل'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
  const confirmation=x.bullishReject||x.bullishEngulf?'تأكيد شمعة إيجابية':'ننتظر تأكيد شمعة إيجابية';
- const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div><button type="button" onclick="prepareBuy(\''+symbol+'\','+x.tp1+','+x.stop+')">شراء Spot مع هدف ووقف OCO</button>':'<div class="empty">لا توجد خطة صالحة الآن — إما أن التأكيدات ناقصة أو أن الوقف/الأهداف غير واقعية.</div>';
+ const plan=x.signal==='شراء محتمل'&&x.riskOK&&x.targetRoom?'<div class="levels"><div class="level">دخول افتراضي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف افتراضي<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div></div><div class="tag wait">محاكاة فقط — التداول الحقيقي معطّل</div>':'<div class="empty">لا توجد خطة صالحة الآن — ننتظر إعادة اختبار مؤكدة أو توافق الاتجاه.</div>';
  return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/7</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>التأكيد: '+confirmation+'</b><br>'+(x.earlyEntry?(x.pullbackEntry?'فرصة إعادة اختبار بعد اختراق حديث':'اختراق مبكر مؤكد بالحجم'):'لا يوجد اختراق مبكر مؤكد')+'<br>ATR(14): '+fmt(x.atr)+' USDT ('+x.atrPct.toFixed(2)+'%)</div></section>';
 }
 async function scan(){
@@ -162,7 +164,7 @@ async function scan(){
    out.push(...results.filter(x=>x.frames.length));done+=batch.length;$('status').textContent='● تم تحليل '+Math.min(done,liquid.length)+' / '+liquid.length;
   }
   out.forEach(x=>{x.focus=x.frames.find(f=>f.interval===focusFrame());x.buyCount=x.frames.filter(f=>f.signal==='شراء محتمل').length;x.exitCount=x.frames.filter(f=>f.signal==='خروج / ضعف').length;x.confirmations=x.frames.filter(f=>f.intervalMs>(x.focus?.intervalMs||0)&&f.ema9>f.ema21&&f.last>f.ema21&&f.hist>=0).length;x.rank=(x.focus?.signal==='شراء محتمل'?100:0)+(x.focus?.score||0)*5+x.confirmations*8+(x.focus?.earlyEntry?12:0)});
-  const opportunities=out.filter(x=>x.focus&&x.focus.signal==='شراء محتمل'&&x.focus.riskOK&&x.focus.targetRoom&&x.confirmations>=1).sort((a,b)=>b.rank-a.rank).slice(0,10);
+  const opportunities=out.filter(x=>x.focus&&x.focus.signal==='شراء محتمل'&&x.focus.riskOK&&x.focus.targetRoom&&x.confirmations>=2).sort((a,b)=>b.rank-a.rank).slice(0,10);
   await updateJournal(out);
   $('scanned').textContent=out.length;$('signals').textContent=out.filter(x=>x.buyCount>0).length;$('updated').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
   $('signals').textContent=opportunities.length;
@@ -201,6 +203,8 @@ function removeBinanceKeys(){
  if(confirm('هل تريد حذف مفاتيح Binance المحفوظة من هذا الهاتف؟')){window.NativeBinance.clearCredentials();$('binanceState').textContent='تم فصل الحساب';alert('حُذفت المفاتيح المحفوظة من الهاتف.');}
 }
 function prepareBuy(symbol,target,stop){
+ alert('التداول الحقيقي معطّل في هذه النسخة. نختبر الإشارات افتراضياً أولاً بعد الرسوم والانزلاق السعري.');
+ return;
  if(!window.NativeBinance||!window.NativeBinance.hasCredentials()){alert('اربط حساب Binance أولاً من قسم الربط.');return}
  const amount=tradeAmount();
  if(amount<5||amount>10){alert('الحد المسموح من 5 إلى 10 USDT.');return}
