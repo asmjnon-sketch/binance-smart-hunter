@@ -35,54 +35,9 @@ main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justi
 <script>
 /* Safe fallback: remains available if the advanced scanner script fails to parse or initialize. */
 window.scanApp = async function(){
- const button=document.getElementById('scan'), status=document.getElementById('status'), results=document.getElementById('results');
- const api='https://data-api.binance.vision/api/v3';
- const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:n<1?8:4});
- if(button) button.disabled=true;
- if(status) status.textContent='● جارٍ تحليل العملات واستخراج الدخول والوقف والأهداف…';
- if(results) results.innerHTML='<div class="empty">جارٍ تحليل بيانات Binance…</div>';
- try{
-  const response=await fetch(api+'/ticker/24hr');
-  if(!response.ok) throw new Error('استجابة Binance: '+response.status);
-  const data=await response.json();
-  const count=Number(document.getElementById('count')?.value||25);
-  const interval=document.getElementById('focusInterval')?.value||'15m';
-  const amount=Number(document.getElementById('tradeAmount')?.value||10);
-  const coins=data.filter(x=>x.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)&&Number(x.quoteVolume)>500000).sort((a,b)=>Number(b.quoteVolume)-Number(a.quoteVolume)).slice(0,count);
-  let cards=[];
-  for(let i=0;i<coins.length;i+=5){
-   const batch=coins.slice(i,i+5);
-   const analyzed=await Promise.all(batch.map(async coin=>{
-    try{
-     const r=await fetch(api+'/klines?symbol='+coin.symbol+'&interval='+interval+'&limit=30');
-     if(!r.ok) throw new Error('Klines '+r.status);
-     const rows=await r.json(), bars=rows.slice(0,-1);
-     if(bars.length<16) throw new Error('بيانات شموع غير كافية');
-     const closes=bars.map(k=>+k[4]);
-     const entry=closes[closes.length-1];
-     let tr=0;
-     for(let j=bars.length-14;j<bars.length;j++){const h=+bars[j][2],l=+bars[j][3],pc=+bars[j-1][4];tr+=Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc))}
-     const atr=tr/14, recent=bars.slice(-20), swingLow=Math.min(...recent.map(k=>+k[3]));
-     const stop=Math.min(entry-1.5*atr,swingLow-.25*atr),risk=entry-stop;
-     const tp1=entry+risk,tp2=entry+2*risk,tp3=entry+3*risk;
-     const low=Math.max(0,entry-.25*atr),high=entry+.15*atr;
-     const e9=closes.slice(-9).reduce((a,b)=>a+b,0)/9,e21=closes.slice(-21).reduce((a,b)=>a+b,0)/Math.min(21,closes.length);
-     const signal=e9>e21&&entry>e21?'ميل صاعد':'انتظار';
-     return '<article class="item"><div><div class="coin">'+coin.symbol+' · '+signal+'</div><div class="price">السعر الحالي: '+fmt(+coin.lastPrice)+' USDT</div><div class="frame-grid"><section class="frame"><h3>خطة '+interval+' · الفريم المختار</h3><div class="levels"><div class="level">سعر الدخول المرجعي<b>'+fmt(entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(low)+' – '+fmt(high)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(stop)+' USDT</b></div><div class="level">جني الربح 1<b>'+fmt(tp1)+' USDT</b></div><div class="level">جني الربح 2<b>'+fmt(tp2)+' USDT</b></div><div class="level">جني الربح 3<b>'+fmt(tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(amount)+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(amount/entry)+' '+coin.symbol.replace('USDT','')+'</b></div></div><div class="metrics">هذه مستويات حسابية تقديرية وليست إشارة شراء مؤكدة. لا تدخل إلا بعد تحقق شروطك الفنية.</div></section></div></div></article>';
-    }catch(e){return ''}
-   }));
-   cards.push(...analyzed.filter(Boolean));
-   if(status) status.textContent='● تحليل الأسعار والخطط '+Math.min(i+batch.length,coins.length)+' / '+coins.length;
-  }
-  if(results) results.innerHTML=cards.join('')||'<div class="empty">تعذر تحليل الشموع. تحقق من الاتصال وأعد المحاولة.</div>';
-  if(document.getElementById('scanned')) document.getElementById('scanned').textContent=cards.length;
-  if(document.getElementById('signals')) document.getElementById('signals').textContent='—';
-  if(document.getElementById('updated')) document.getElementById('updated').textContent=new Date().toLocaleTimeString('ar');
-  if(status) status.textContent='● اكتمل التحليل وعُرضت مستويات الدخول والوقف والأهداف للفريم المختار';
- }catch(error){
-  if(status) status.textContent='● فشل الفحص: '+(error.message||error);
-  if(results) results.innerHTML='<div class="empty">تعذر جلب بيانات Binance. '+String(error.message||error)+'</div>';
- }finally{if(button) button.disabled=false;}
+ const status=document.getElementById('status'), results=document.getElementById('results');
+ if(status) status.textContent='● محرك التحليل المتقدم لم يبدأ؛ أوقفنا الفحص الاحتياطي غير الموثوق';
+ if(results) results.innerHTML='<div class="empty">لم يبدأ محرك التحليل الفني. لن نعرض أسعار دخول أو أهدافاً تقديرية من دون تأكيدات فنية. أعد تحميل التطبيق أو أرسل صورة رسالة الخطأ.</div>';
 }
 </script>
 <script>
@@ -158,7 +113,7 @@ async function scan(){
  const btn=$('scan');btn.disabled=true;$('status').textContent='● جارٍ تحليل جميع الفريمات؛ تحليل '+frameLabel(focusFrame())+' بعمق أكبر…';$('results').innerHTML='<div class="empty">يتم تحليل جميع الفريمات الرئيسية، مع تعميق تحليل الفريم المختار…</div>';
  try{
   const tickers=await get('/ticker/24hr'),count=Number($('count').value);
-  const liquid=tickers.map(t=>({...t,volatility24:(Number(t.highPrice)-Number(t.lowPrice))/Math.max(Number(t.lastPrice),1e-12)*100})).filter(t=>t.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)&&Number(t.quoteVolume)>5000000&&t.volatility24>=2.5&&t.volatility24<=35).sort((a,b)=>(b.volatility24*Math.log10(Number(b.quoteVolume)+1))-(a.volatility24*Math.log10(Number(a.quoteVolume)+1))).slice(0,count);
+  const stableBases=new Set(['USDC','FDUSD','TUSD','USDP','DAI','BUSD','USDE','USDS','EUR','AEUR','USTC','PAXG']);const liquid=tickers.map(t=>({...t,base:t.symbol.slice(0,-4),volatility24:(Number(t.highPrice)-Number(t.lowPrice))/Math.max(Number(t.lastPrice),1e-12)*100})).filter(t=>t.symbol.endsWith('USDT')&&!stableBases.has(t.base)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(t.symbol)&&Number(t.quoteVolume)>5000000&&t.volatility24>=2.5&&t.volatility24<=35).sort((a,b)=>(b.volatility24*Math.log10(Number(b.quoteVolume)+1))-(a.volatility24*Math.log10(Number(a.quoteVolume)+1))).slice(0,count);
   let out=[],done=0;
   for(let i=0;i<liquid.length;i+=5){
    const batch=liquid.slice(i,i+5);
@@ -168,7 +123,7 @@ async function scan(){
    }));
    out.push(...results.filter(x=>x.frames.length));done+=batch.length;$('status').textContent='● تم تحليل '+Math.min(done,liquid.length)+' / '+liquid.length;
   }
-  out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء مؤكد فنياً').length;x.exitCount=x.frames.filter(f=>f.signal==='بيع / خروج').length;x.rank=x.frames.reduce((s,f)=>s+f.score+(f.interval===focusFrame()?5:0),0)+(Math.abs(x.change)>=2?1:0)});
+  out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء مؤكد فنياً').length;x.exitCount=x.frames.filter(f=>f.signal==='خروج / ضعف').length;x.rank=x.frames.reduce((s,f)=>s+f.score+(f.interval===focusFrame()?5:0),0)+(Math.abs(x.change)>=2?1:0)});
   out.sort((a,b)=>b.buyCount-a.buyCount||b.rank-a.rank);
   await updateJournal(out);
   $('scanned').textContent=out.length;$('signals').textContent=out.filter(x=>x.buyCount>0).length;$('updated').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
