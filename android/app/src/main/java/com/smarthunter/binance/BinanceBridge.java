@@ -129,8 +129,8 @@ public final class BinanceBridge {
                 BigDecimal qty = roundDown(executed, step);
                 BigDecimal tp = roundDown(target, tick);
                 BigDecimal sl = roundDown(stop, tick);
-                BigDecimal slLimit = roundDown(sl.subtract(tick), tick);
-                if (qty.signum() <= 0 || slLimit.signum() <= 0 || tp.compareTo(fresh) <= 0 || fresh.compareTo(sl) <= 0)
+                
+                if (qty.signum() <= 0 || tp.compareTo(fresh) <= 0 || fresh.compareTo(sl) <= 0)
                     throw new Exception("تم الشراء لكن تعذر ضبط مقاسات أو أسعار أمر الحماية. راجع Binance فوراً.");
                 List<String> ocoParams = new ArrayList<>();
                 add(ocoParams, "symbol", symbol);
@@ -138,10 +138,8 @@ public final class BinanceBridge {
                 add(ocoParams, "quantity", qty.stripTrailingZeros().toPlainString());
                 add(ocoParams, "aboveType", "LIMIT_MAKER");
                 add(ocoParams, "abovePrice", tp.stripTrailingZeros().toPlainString());
-                add(ocoParams, "belowType", "STOP_LOSS_LIMIT");
+                add(ocoParams, "belowType", "STOP_LOSS");
                 add(ocoParams, "belowStopPrice", sl.stripTrailingZeros().toPlainString());
-                add(ocoParams, "belowPrice", slLimit.stripTrailingZeros().toPlainString());
-                add(ocoParams, "belowTimeInForce", "GTC");
                 JSONObject oco = signedRequest("POST", "/api/v3/orderList/oco", ocoParams);
                 result.put("buy", buy);
                 result.put("oco", oco);
