@@ -91,11 +91,25 @@ async function analyze(symbol,interval){
  const bullishReject=cl>o&&lower>=Math.max(body*1.25,atr*.15)&&cl>fib.r618;
  const bullishEngulf=cl>o&&pc<po&&o<=pc&&cl>=po;
  const candleConfirmed=bullishReject||bullishEngulf;
- const volatilityOK=atrPct>=.25&&atrPct<=4;
- const volumeOK=vr>=1.15;
- const momentumOK=hist>0&&hist>prevHist&&strength>=50&&strength<=70;
- const trendOK=up&&above;
+ const volatilityOK=atrPct>=.15&&atrPct<=6;
+ // Restore the original first-version score: EMA9/21, price vs EMA9, RSI and short momentum.
+ const momentum=(last/c[c.length-4]-1)*100;
+ let score=0;
+ if(e9.at(-1)>e21.at(-1)) score+=2;
+ if(last>e9.at(-1)) score++;
+ if(strength>=50&&strength<=68) score++;
+ if(momentum>0) score++;
+ if(strength>75) score--;
+ if(momentum< -1) score--;
+ // New confirmations are additive, not mandatory gates, so the original engine's useful signals survive.
  const fibConfirmed=fibNear&&candleConfirmed&&volumeOK;
+ if(fibNear) score++;
+ if(candleConfirmed&&volumeOK) score++;
+ const trendOK=e9.at(-1)>e21.at(-1)&&last>e9.at(-1);
+ const momentumOK=momentum>0&&strength>=50&&strength<=75;
+ const buy=score>=4&&volatilityOK&&(trendOK||momentumOK);
+ const exit=last<e21.at(-1)&&momentum< -1&&strength<45;
+ const signal=buy?'شراء محتمل':exit?'خروج / ضعف':'انتظار التأكيد';
  const entry=last;
  // Use a recent local invalidation level, not the lowest low of a broad 60-candle window.
  const localLow=Math.min(...closed.slice(-12).map(k=>+k[3]));
@@ -113,10 +127,10 @@ async function analyze(symbol,interval){
  const exit=last<e21.at(-1)&&hist<0&&strength<45;
  const signal=buy?'شراء مؤكد فنياً':exit?'خروج / ضعف':'انتظار التأكيد';
  const entryLow=Math.max(0,entry-.12*atr),entryHigh=entry+.05*atr;
- return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score:[volatilityOK,trendOK,momentumOK,fibConfirmed,tradeGeometryOK].filter(Boolean).length,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf,riskOK,targetRoom};
+ return {interval,intervalMs:frames.find(f=>f.key===interval).ms,candleTime:+cur[0],signal,score,last,entry,entryLow,entryHigh,stop,tp1,tp2,tp3,riskReward:risk>0?(tp1-entry)/risk:0,strength,hist,vr,atr,atrPct,ema9:e9.at(-1),ema21:e21.at(-1),ema50:e50.at(-1),fib,nearestFib,fibNear,fibConfirmed,bullishReject,bullishEngulf,riskOK,targetRoom};
 }
 function frameHTML(x,label){
- const cls=x.signal==='شراء مؤكد فنياً'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
+ const cls=x.signal==='شراء محتمل'?'buy':x.signal==='خروج / ضعف'?'sell':'wait';
  const confirmation=x.fibConfirmed?'ارتداد/ابتلاع + حجم تداول مؤكد':x.fibNear?'السعر داخل نطاق تصحيح فيبوناتشي، ننتظر الشمعة والحجم':'لا يوجد ارتداد مؤكد عند 0.382–0.618';
  const plan=x.signal==='شراء مؤكد فنياً'?'<div class="levels"><div class="level">الدخول المرجعي<b>'+fmt(x.entry)+' USDT</b></div><div class="level">منطقة الدخول<b>'+fmt(x.entryLow)+' – '+fmt(x.entryHigh)+'</b></div><div class="level">وقف الخسارة<b>'+fmt(x.stop)+' USDT</b></div><div class="level">هدف 1<b>'+fmt(x.tp1)+' USDT</b></div><div class="level">هدف 2<b>'+fmt(x.tp2)+' USDT</b></div><div class="level">هدف 3<b>'+fmt(x.tp3)+' USDT</b></div><div class="level">قيمة الصفقة<b>'+fmt(tradeAmount())+' USDT</b></div><div class="level">الكمية التقريبية<b>'+fmt(tradeAmount()/x.entry)+' عملة</b></div></div>':'<div class="empty">لا توجد صفقة الآن — لن نقترح دخولاً قبل اكتمال التأكيدات.</div>';
  return '<section class="frame"><h3>'+label+'</h3><div class="state '+cls+'">'+x.signal+' · '+x.score+'/4</div>'+plan+'<div class="metrics">ATR '+x.atrPct.toFixed(2)+'% · RSI '+x.strength.toFixed(1)+' · حجم التداول '+x.vr.toFixed(2)+'×<br>EMA9 '+(x.ema9>x.ema21?'فوق':'تحت')+' EMA21 · EMA21 '+(x.ema21>x.ema50?'فوق':'تحت')+' EMA50 · MACD '+(x.hist>=0?'إيجابي':'سلبي')+'</div><div class="metrics"><b>فيبوناتشي: '+confirmation+'</b><br>0.382: '+fmt(x.fib.r382)+' · 0.5: '+fmt(x.fib.r500)+' · 0.618: '+fmt(x.fib.r618)+'</div></section>';
@@ -135,7 +149,7 @@ async function scan(){
    }));
    out.push(...results.filter(x=>x.frames.length));done+=batch.length;$('status').textContent='● تم تحليل '+Math.min(done,liquid.length)+' / '+liquid.length;
   }
-  out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء مؤكد فنياً').length;x.exitCount=x.frames.filter(f=>f.signal==='خروج / ضعف').length;x.rank=x.frames.reduce((s,f)=>s+f.score+(f.interval===focusFrame()?5:0),0)+(Math.abs(x.change)>=2?1:0)});
+  out.forEach(x=>{x.buyCount=x.frames.filter(f=>f.signal==='شراء محتمل').length;x.exitCount=x.frames.filter(f=>f.signal==='خروج / ضعف').length;x.rank=x.frames.reduce((s,f)=>s+f.score+(f.interval===focusFrame()?5:0),0)+(Math.abs(x.change)>=2?1:0)});
   out.sort((a,b)=>b.buyCount-a.buyCount||b.rank-a.rank);
   await updateJournal(out);
   $('scanned').textContent=out.length;$('signals').textContent=out.filter(x=>x.buyCount>0).length;$('updated').textContent=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
